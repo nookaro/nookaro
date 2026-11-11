@@ -1,0 +1,426 @@
+"""Build the Nookaro static site.
+
+python3 build.py prod    -> dist/      clean URLs for Cloudflare Pages (nl/, nl/deal/1/)
+python3 build.py preview -> preview/   explicit index.html links, root page as fragment (artifact preview)
+"""
+import html, json, os, shutil, sys
+
+MODE = sys.argv[1] if len(sys.argv) > 1 else "prod"
+OUT = "dist" if MODE == "prod" else "preview"
+SITE = "https://nookaro.com"
+import datetime as _dt
+_DATA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "deals.json"), encoding="utf-8"))
+_D = _dt.date.fromisoformat(_DATA["date"])
+_WD = {"nl": "maandag dinsdag woensdag donderdag vrijdag zaterdag zondag", "fr": "lundi mardi mercredi jeudi vendredi samedi dimanche",
+       "de": "Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag", "en": "Monday Tuesday Wednesday Thursday Friday Saturday Sunday"}
+_MO = {"nl": "januari februari maart april mei juni juli augustus september oktober november december",
+       "fr": "janvier février mars avril mai juin juillet août septembre octobre novembre décembre",
+       "de": "Januar Februar März April Mai Juni Juli August September Oktober November Dezember",
+       "en": "January February March April May June July August September October November December"}
+def _fmt(lang):
+    wd, mo = _WD[lang].split()[_D.weekday()], _MO[lang].split()[_D.month - 1]
+    return {"nl": f"{wd} {_D.day} {mo}", "fr": f"{wd} {_D.day} {mo}", "de": f"{wd}, {_D.day}. {mo}", "en": f"{wd} {_D.day} {mo}"}[lang]
+DATE = {l: _fmt(l) for l in ["nl", "fr", "de", "en"]}
+DATE_SHORT = _D.strftime("%d-%m-%Y")
+CHECKED = _DATA["checked"]
+FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Figtree:wght@400;600;700;800&display=swap">'
+
+# ---------- locales: path base, language, country ----------
+LOCALES = [
+    {"base": "nl",    "lang": "nl",    "hl": "nl-NL", "label": "NL",    "country": "nl"},
+    {"base": "be",    "lang": "nl",    "hl": "nl-BE", "label": "BE",    "country": "be"},
+    {"base": "be/fr", "lang": "fr",    "hl": "fr-BE", "label": "BE·FR", "country": "be"},
+    {"base": "fr",    "lang": "fr",    "hl": "fr-FR", "label": "FR",    "country": "fr"},
+    {"base": "de",    "lang": "de",    "hl": "de-DE", "label": "DE",    "country": "de"},
+    {"base": "nl/en", "lang": "en",    "hl": "en-NL", "label": "EN",    "country": "nl"},
+    {"base": "be/en", "lang": "en",    "hl": "en-BE", "label": "EN",    "country": "be"},
+    {"base": "fr/en", "lang": "en",    "hl": "en-FR", "label": "EN",    "country": "fr"},
+    {"base": "de/en", "lang": "en",    "hl": "en-DE", "label": "EN",    "country": "de"},
+]
+LANG_LABEL = {"nl": "NL", "fr": "FR", "de": "DE", "en": "EN"}
+COUNTRY_DEFAULT = {"nl": "nl", "be": "be", "fr": "fr", "de": "de"}
+STORES = {  # key -> (name, colour token)
+    "bol": ("bol", "--bol"), "amazon_nl": ("Amazon.nl", "--amazon"), "coolblue": ("Coolblue", "--coolblue"),
+    "amazon_be": ("Amazon.com.be", "--amazon"), "coolblue_be": ("Coolblue", "--coolblue"),
+    "amazon_fr": ("Amazon.fr", "--amazon"), "fnac": ("Fnac", "--other"), "cdiscount": ("Cdiscount", "--other"),
+    "amazon_de": ("Amazon.de", "--amazon"), "mediamarkt": ("MediaMarkt", "--other"), "otto": ("Otto", "--other"),
+}
+COUNTRY_STORES = {
+    "nl": ["bol", "amazon_nl", "coolblue"], "be": ["bol", "amazon_be", "coolblue_be"],
+    "fr": ["amazon_fr", "fnac", "cdiscount"], "de": ["amazon_de", "mediamarkt", "otto"],
+}
+COUNTRY_NAME = {
+    "nl": {"nl": "Nederland", "fr": "Pays-Bas", "de": "Niederlande", "en": "Netherlands"},
+    "be": {"nl": "België", "fr": "Belgique", "de": "Belgien", "en": "Belgium"},
+    "fr": {"nl": "Frankrijk", "fr": "France", "de": "Frankreich", "en": "France"},
+    "de": {"nl": "Duitsland", "fr": "Allemagne", "de": "Deutschland", "en": "Germany"},
+}
+
+# ---------- deals: produced daily by pick_deals.py from partner feeds ----------
+DEALS = _DATA["deals"]
+def deals_for(L):
+    return [d for d in DEALS if d["country"] == L["country"]]
+
+CATS = ["all", "tech", "kitchen", "home", "care", "baby", "sport"]
+CAT_NAME = {
+    "nl": {"all": "Alle deals", "tech": "Tech", "kitchen": "Keuken", "home": "Wonen", "care": "Verzorging", "baby": "Baby & kind", "sport": "Sport"},
+    "fr": {"all": "Tous les bons plans", "tech": "High-tech", "kitchen": "Cuisine", "home": "Maison", "care": "Beauté & soins", "baby": "Bébé", "sport": "Sport"},
+    "en": {"all": "All deals", "tech": "Tech", "kitchen": "Kitchen", "home": "Home", "care": "Personal care", "baby": "Baby & kids", "sport": "Sport"},
+    "de": {"all": "Alle Deals", "tech": "Technik", "kitchen": "Küche", "home": "Wohnen", "care": "Pflege", "baby": "Baby & Kind", "sport": "Sport"},
+}
+ICONS = {
+    "tech": '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="8" y="6" width="32" height="24" rx="3"/><path d="M4 38h40M18 30v8M30 30v8"/></svg>',
+    "kitchen": '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M10 18h28v16a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z"/><path d="M38 22h4a3 3 0 0 1 0 6h-4M16 12c0-3 3-3 3-6M24 12c0-3 3-3 3-6"/></svg>',
+    "care": '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><rect x="16" y="16" width="16" height="28" rx="4"/><path d="M20 16V8h8v8M28 8h6"/></svg>',
+    "home": '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 22 24 8l18 14"/><path d="M10 20v20h28V20M20 40V28h8v12"/></svg>',
+    "baby": '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><circle cx="24" cy="20" r="12"/><path d="M20 25c2 2 6 2 8 0M14 40l4-8M34 40l-4-8"/></svg>',
+    "sport": '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M6 32c6 0 10-4 14-4s6 4 12 4h10v6H6z"/><path d="M14 28l6-14 8 4"/></svg>',
+}
+
+# ---------- UI strings ----------
+T = {
+ "en": {
+  "title": "Today's deals", "meta": "The best checked deals in {c}, every day.",
+  "deals_n": "{n} deals", "sample": "<b>Example deals.</b> Real deals and prices appear here once our partner stores have approved us.",
+  "expired": "Can't find a deal from our Story? The offer has ended and was removed.",
+  "deal": "Deal {n}", "at": "at {s}", "checked": "Price checked at {t}", "checked_full": "Checked: {d}, {t}",
+  "low30": "lowest price of the last 30 days", "compare": "Compare stores", "cheapest": "Cheapest", "view": "View deal",
+  "alert_p": "Not cheap enough yet? Get a message when the price drops further.", "alert": "Follow price 🔔", "alert_on": "Following this price ✓",
+  "why": "Why this deal", "why1": "Discount checked against the price history", "why2": "Average rating of 4 stars or more", "why3": "Prices from several stores side by side",
+  "join_h": "Never miss a deal", "join_p": "Follow our WhatsApp channel: the 5 best deals every day, no spam.", "join_b": "WhatsApp channel (coming soon)",
+  "back": "← All deals", "ad": "<b>Advertising</b> · contains affiliate links",
+  "foot": "Nookaro earns a small commission when you buy through our links, at no extra cost to you. As an Amazon Associate we earn from qualifying purchases. Prices were checked at the time shown and may change.",
+  "info": "About Nookaro", "nav_deals": "Deals", "home": "Nookaro home", "none": "No deals for this country yet. We are connecting partner stores; check back soon or follow us on Instagram.", "tk_note": "<b>Second chance</b> = a returned or unpacked product, checked by Coolblue. The discount is against Coolblue's current new price. Prices checked on {d} at {t}.", "was_lbl": "New price", "cond_undamaged": "Second chance · undamaged", "cond_like_new": "Second chance · like new", "view_at": "View at {s}", "save": "You save {v}",
+ },
+ "nl": {
+  "title": "Deals van vandaag", "meta": "Elke dag de beste gecontroleerde deals van bol, Amazon en Coolblue in {c}.",
+  "deals_n": "{n} deals", "sample": "<b>Voorbeelddeals.</b> Echte deals en prijzen verschijnen hier zodra onze winkelpartners zijn goedgekeurd.",
+  "expired": "Zie je een deal uit onze Story niet meer? Dan is de actie afgelopen en is hij verwijderd.",
+  "deal": "Deal {n}", "at": "bij {s}", "checked": "Prijs gecontroleerd om {t}", "checked_full": "Gecontroleerd: {d}, {t}",
+  "low30": "laagste prijs van de afgelopen 30 dagen", "compare": "Vergelijk winkels", "cheapest": "Goedkoopst", "view": "Bekijk deal",
+  "alert_p": "Nog niet goedkoop genoeg? Krijg een bericht als de prijs verder zakt.", "alert": "Volg prijs 🔔", "alert_on": "Je volgt deze prijs ✓",
+  "why": "Waarom deze deal", "why1": "Korting gecontroleerd tegen de prijsgeschiedenis", "why2": "Gemiddelde beoordeling 4 sterren of hoger", "why3": "Prijzen van meerdere winkels naast elkaar",
+  "join_h": "Mis geen enkele deal", "join_p": "Volg ons WhatsApp-kanaal: elke dag de 5 beste deals, geen spam.", "join_b": "WhatsApp-kanaal (binnenkort)",
+  "back": "← Alle deals", "ad": "<b>Advertentie</b> · bevat affiliate-links",
+  "foot": "Nookaro verdient een kleine commissie als je via onze links koopt. Jij betaalt niets extra. Als Amazon-partner verdienen wij aan kwalificerende aankopen. Prijzen zijn gecontroleerd op het genoemde tijdstip en kunnen daarna wijzigen.",
+  "info": "Over Nookaro", "nav_deals": "Deals", "home": "Nookaro home", "none": "Nog geen deals voor dit land. We zijn winkelpartners aan het aansluiten; kijk binnenkort weer of volg ons op Instagram.", "tk_note": "<b>Tweedekans</b> = een teruggestuurd of uitgepakt product, gecontroleerd door Coolblue. De korting is t.o.v. de huidige nieuwprijs bij Coolblue. Prijzen gecontroleerd op {d} om {t}.", "was_lbl": "Nieuwprijs", "cond_undamaged": "Tweedekans · onbeschadigd", "cond_like_new": "Tweedekans · als nieuw", "view_at": "Bekijk bij {s}", "save": "Je bespaart {v}",
+ },
+ "fr": {
+  "title": "Les bons plans du jour", "meta": "Chaque jour les meilleurs bons plans vérifiés en {c}.",
+  "deals_n": "{n} bons plans", "sample": "<b>Exemples.</b> Les vrais bons plans et prix apparaîtront ici dès que nos boutiques partenaires nous auront validés.",
+  "expired": "Un bon plan de notre Story a disparu ? L'offre est terminée et elle a été retirée.",
+  "deal": "Bon plan {n}", "at": "chez {s}", "checked": "Prix vérifié à {t}", "checked_full": "Vérifié : {d}, {t}",
+  "low30": "prix le plus bas des 30 derniers jours", "compare": "Comparer les boutiques", "cheapest": "Le moins cher", "view": "Voir l'offre",
+  "alert_p": "Pas encore assez bas ? Recevez un message si le prix baisse encore.", "alert": "Suivre le prix 🔔", "alert_on": "Prix suivi ✓",
+  "why": "Pourquoi ce bon plan", "why1": "Réduction vérifiée sur l'historique des prix", "why2": "Note moyenne de 4 étoiles ou plus", "why3": "Prix de plusieurs boutiques côte à côte",
+  "join_h": "Ne ratez aucun bon plan", "join_p": "Suivez notre chaîne WhatsApp : chaque jour les 5 meilleurs bons plans, sans spam.", "join_b": "Chaîne WhatsApp (bientôt)",
+  "back": "← Tous les bons plans", "ad": "<b>Publicité</b> · contient des liens affiliés",
+  "foot": "Nookaro touche une petite commission si vous achetez via nos liens, sans surcoût pour vous. En tant que partenaire Amazon, nous percevons une rémunération sur les achats remplissant les conditions requises. Les prix sont vérifiés à l'heure indiquée et peuvent changer ensuite.",
+  "info": "À propos de Nookaro", "nav_deals": "Bons plans", "home": "Accueil Nookaro", "none": "Pas encore de bons plans pour ce pays. Nous ajoutons des boutiques partenaires ; revenez bientôt ou suivez-nous sur Instagram.", "tk_note": "<b>Seconde chance</b> = produit retourné ou déballé, contrôlé par Coolblue. La réduction est calculée sur le prix neuf actuel chez Coolblue. Prix vérifiés le {d} à {t}.", "was_lbl": "Prix neuf", "cond_undamaged": "Seconde chance · intact", "cond_like_new": "Seconde chance · comme neuf", "view_at": "Voir chez {s}", "save": "Vous économisez {v}",
+ },
+ "de": {
+  "title": "Deals des Tages", "meta": "Jeden Tag die besten geprüften Angebote in {c}.",
+  "deals_n": "{n} Deals", "sample": "<b>Beispiel-Deals.</b> Echte Angebote und Preise erscheinen hier, sobald unsere Partnershops uns freigegeben haben.",
+  "expired": "Ein Deal aus unserer Story fehlt? Dann ist die Aktion vorbei und wurde entfernt.",
+  "deal": "Deal {n}", "at": "bei {s}", "checked": "Preis geprüft um {t}", "checked_full": "Geprüft: {d}, {t}",
+  "low30": "niedrigster Preis der letzten 30 Tage", "compare": "Shops vergleichen", "cheapest": "Am günstigsten", "view": "Zum Deal",
+  "alert_p": "Noch nicht günstig genug? Wir melden uns, wenn der Preis weiter fällt.", "alert": "Preis beobachten 🔔", "alert_on": "Preis wird beobachtet ✓",
+  "why": "Warum dieser Deal", "why1": "Rabatt anhand der Preishistorie geprüft", "why2": "Durchschnittlich 4 Sterne oder mehr", "why3": "Preise mehrerer Shops im Vergleich",
+  "join_h": "Keinen Deal verpassen", "join_p": "Folge unserem WhatsApp-Kanal: täglich die 5 besten Deals, kein Spam.", "join_b": "WhatsApp-Kanal (bald)",
+  "back": "← Alle Deals", "ad": "<b>Werbung</b> · enthält Affiliate-Links",
+  "foot": "Nookaro erhält eine kleine Provision, wenn du über unsere Links kaufst. Für dich entstehen keine Mehrkosten. Als Amazon-Partner verdienen wir an qualifizierten Verkäufen. Preise wurden zum angegebenen Zeitpunkt geprüft und können sich danach ändern.",
+  "info": "Über Nookaro", "nav_deals": "Deals", "home": "Nookaro Startseite", "none": "Noch keine Deals für dieses Land. Wir binden gerade Partnershops an; schau bald wieder vorbei oder folge uns auf Instagram.", "tk_note": "<b>Zweite Chance</b> = zurückgeschickter oder ausgepackter Artikel, von Coolblue geprüft. Der Rabatt bezieht sich auf den aktuellen Neupreis bei Coolblue. Preise geprüft am {d} um {t}.", "was_lbl": "Neupreis", "cond_undamaged": "Zweite Chance · unbeschädigt", "cond_like_new": "Zweite Chance · wie neu", "view_at": "Bei {s} ansehen", "save": "Du sparst {v}",
+ },
+}
+INFO = {
+ "en": [("What Nookaro is", "Nookaro collects the best daily deals from large online shops in {c}. We post them on Instagram and list them here with current prices."),
+        ("How we pick deals", "Every day we pick deals from our partner stores' own product data. A discount is always shown against a reference price from the store itself, such as the current new price for second-chance products. We are building our own price history so we can also check discounts over 30 days. Expired deals are removed."),
+        ("Affiliate links", "Store links are affiliate links. If you buy through one, Nookaro earns a small commission from the store, and you pay the same price. As an Amazon Associate we earn from qualifying purchases. On Instagram every deal is marked #ad."),
+        ("Privacy", "This site sets no Nookaro tracking cookies and collects no personal data. Stores you click through to may set cookies to credit the sale to Nookaro; their privacy policies apply. Price alerts are stored only in your own browser. If you email us, we use your address only to reply."),
+        ("Contact", "deals@nookaro.com")],
+ "nl": [("Wat is Nookaro", "Nookaro verzamelt elke dag de beste deals van grote webwinkels in {c}. We posten ze op Instagram en zetten ze met actuele prijzen op deze site."),
+        ("Hoe we deals kiezen", "Elke dag kiezen we deals uit de productgegevens van onze winkelpartners. Een korting tonen we altijd ten opzichte van een referentieprijs van de winkel zelf, zoals de huidige nieuwprijs bij Tweedekans-producten. We bouwen een eigen prijsgeschiedenis op, zodat we kortingen ook over 30 dagen kunnen controleren. Afgelopen deals verwijderen we."),
+        ("Affiliate-links", "Links naar winkels zijn affiliate-links. Koop je via zo'n link, dan krijgt Nookaro een kleine commissie van de winkel. Jij betaalt hetzelfde. Als Amazon-partner verdienen wij aan kwalificerende aankopen. Op Instagram staat bij elke deal #adv."),
+        ("Privacy", "Deze site gebruikt geen trackingcookies van Nookaro zelf en verzamelt geen persoonsgegevens. Als je op een winkellink klikt, kan die winkel cookies plaatsen om je aankoop aan Nookaro toe te kennen; daarvoor geldt het privacybeleid van die winkel. Prijsmeldingen worden alleen in je eigen browser bewaard. Mail je ons, dan gebruiken we je adres alleen om te antwoorden."),
+        ("Contact", "deals@nookaro.com")],
+ "fr": [("Qu'est-ce que Nookaro", "Nookaro rassemble chaque jour les meilleurs bons plans des grandes boutiques en ligne en {c}. Nous les publions sur Instagram et sur ce site, avec des prix à jour."),
+        ("Comment nous choisissons", "Chaque jour, nous sélectionnons les bons plans à partir des données produits de nos boutiques partenaires. Une réduction est toujours affichée par rapport à un prix de référence de la boutique elle-même, comme le prix neuf actuel pour les produits seconde chance. Nous constituons notre propre historique de prix pour vérifier aussi les réductions sur 30 jours. Les offres terminées sont retirées."),
+        ("Liens affiliés", "Les liens vers les boutiques sont des liens affiliés. Si vous achetez via un tel lien, Nookaro reçoit une petite commission de la boutique, sans surcoût pour vous. En tant que partenaire Amazon, nous percevons une rémunération sur les achats remplissant les conditions requises. Sur Instagram, chaque bon plan porte la mention #pub."),
+        ("Confidentialité", "Ce site n'utilise pas de cookies de suivi propres à Nookaro et ne collecte pas de données personnelles. En cliquant sur un lien, la boutique peut déposer des cookies pour attribuer votre achat à Nookaro ; sa propre politique de confidentialité s'applique. Les alertes de prix restent dans votre navigateur. Si vous nous écrivez, nous utilisons votre adresse uniquement pour répondre."),
+        ("Contact", "deals@nookaro.com")],
+ "de": [("Was ist Nookaro", "Nookaro sammelt jeden Tag die besten Angebote großer Onlineshops in {c}. Wir posten sie auf Instagram und auf dieser Seite mit aktuellen Preisen."),
+        ("So wählen wir Deals aus", "Jeden Tag wählen wir Deals aus den Produktdaten unserer Partnershops. Ein Rabatt bezieht sich immer auf einen Referenzpreis des Shops selbst, etwa den aktuellen Neupreis bei Zweite-Chance-Produkten. Wir bauen eine eigene Preishistorie auf, um Rabatte auch über 30 Tage zu prüfen. Abgelaufene Deals entfernen wir."),
+        ("Affiliate-Links", "Links zu Shops sind Affiliate-Links. Kaufst du darüber, erhält Nookaro eine kleine Provision vom Shop. Für dich ändert sich der Preis nicht. Als Amazon-Partner verdienen wir an qualifizierten Verkäufen. Auf Instagram ist jeder Deal mit #Werbung gekennzeichnet."),
+        ("Datenschutz", "Diese Seite setzt keine eigenen Tracking-Cookies und erhebt keine personenbezogenen Daten. Klickst du auf einen Shop-Link, kann der Shop Cookies setzen, um den Kauf Nookaro zuzuordnen; dafür gilt dessen Datenschutzerklärung. Preisalarme werden nur in deinem Browser gespeichert. Schreibst du uns, nutzen wir deine Adresse nur für die Antwort."),
+        ("Kontakt", "deals@nookaro.com")],
+}
+ADDR = "Koornmarktpoort 25 C, 8253 TE Dronten"
+COMPANY = {
+ "en": ("Company details", "Nookaro is a trade name of {ez}, a sole proprietorship (eenmanszaak) registered in the Netherlands.<br>Address: " + ADDR + ", the Netherlands<br>KvK number: 99622335<br>Email: deals@nookaro.com"),
+ "nl": ("Bedrijfsgegevens", "Nookaro is een handelsnaam van {ez} (eenmanszaak).<br>Adres: " + ADDR + "<br>KvK-nummer: 99622335<br>E-mail: deals@nookaro.com"),
+ "fr": ("Mentions légales", "Nookaro est un nom commercial de {ez}, entreprise individuelle (eenmanszaak) enregistrée aux Pays-Bas.<br>Adresse : " + ADDR + ", Pays-Bas<br>Numéro KvK : 99622335<br>E-mail : deals@nookaro.com"),
+ "de": ("Impressum", "Nookaro ist ein Handelsname von {ez}, Einzelunternehmen (eenmanszaak), eingetragen in den Niederlanden.<br>Anschrift: " + ADDR + ", Niederlande<br>KvK-Nummer: 99622335<br>E-Mail: deals@nookaro.com"),
+}
+EZ = "SERVEXA"
+
+
+def money(v, lang):
+    s = f"{v:,.2f}"
+    if lang == "en":
+        return "€" + s
+    s = s.replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"€ {s}" if lang == "nl" else f"{s} €"
+
+
+def now_price(d):
+    return d["price"]
+
+
+def esc(s):
+    return html.escape(s, quote=True)
+
+
+# ---------- paths ----------
+def page_path(base, *parts):
+    """Output file path for a page directory."""
+    return os.path.join(OUT, base, *parts, "index.html") if base else os.path.join(OUT, "index.html")
+
+
+def link(from_dir, to_dir):
+    """Relative link between two page dirs ('' = root)."""
+    depth = len([p for p in from_dir.split("/") if p])
+    up = "../" * depth
+    target = (to_dir.strip("/") + "/") if to_dir else ""
+    if MODE == "preview":
+        return up + target + "index.html"
+    return (up + target) or "./"
+
+
+def asset(from_dir, name):
+    depth = len([p for p in from_dir.split("/") if p])
+    return "../" * depth + "assets/" + name
+
+
+def hreflang(sub):
+    out = [f'<link rel="alternate" hreflang="{L["hl"]}" href="{SITE}/{L["base"]}/{sub}">' for L in LOCALES]
+    out.append(f'<link rel="alternate" hreflang="x-default" href="{SITE}/{sub if False else ""}">')
+    return "".join(out)
+
+
+def head(title, desc, here, lang, canonical, alt="", fragment=False):
+    tags = (f'<title>{esc(title)}</title>'
+            '<meta name="claude:viewport-fit-sides" content="cover">'
+            f'<meta name="description" content="{esc(desc)}">'
+            f'<link rel="canonical" href="{canonical}">{alt}{FONTS}'
+            f'<link rel="stylesheet" href="{asset(here, "style.css")}">'
+            f'<link rel="icon" href="{asset(here, "icon.svg")}" type="image/svg+xml"><link rel="icon" href="{asset(here, "favicon-32.png")}" sizes="32x32">'
+            f'<link rel="apple-touch-icon" href="{asset(here, "apple-touch-icon.png")}"><meta name="theme-color" content="#ffffff">')
+    if fragment:
+        return tags
+    return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' + tags + '</head><body>')
+
+
+def tail(fragment=False):
+    return "" if fragment else "</body></html>"
+
+
+def header(here, L, sub=""):
+    def tgt(o):
+        return o["base"] + ("/" + sub if sub else "")
+    countries = []
+    for c in ["nl", "be", "fr", "de"]:
+        # keep the visitor's language when the country has it, else the country default
+        o = next((x for x in LOCALES if x["country"] == c and L and x["lang"] == L["lang"]), None) or next(x for x in LOCALES if x["base"] == COUNTRY_DEFAULT[c])
+        cur = ' aria-current="page"' if L and L["country"] == c else ""
+        countries.append(f'<a href="{link(here, tgt(o))}" hreflang="{o["hl"]}"{cur}>{c.upper()}</a>')
+    langs = ""
+    if L:
+        items = []
+        for o in [x for x in LOCALES if x["country"] == L["country"]]:
+            cur = ' aria-current="page"' if o["base"] == L["base"] else ""
+            items.append(f'<a href="{link(here, tgt(o))}" hreflang="{o["hl"]}"{cur}>{LANG_LABEL[o["lang"]]}</a>')
+        langs = f'<nav class="langs lang2" aria-label="Language">{"".join(items)}</nav>'
+    home = link(here, L["base"]) if L else link(here, "")
+    ad = T[L["lang"]]["ad"] if L else "<b>Advertising</b> · contains affiliate links"
+    return (f'<header class="bar"><div class="wrap"><a class="logo" href="{home}"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="var(--brand)"/><path d="M40 0h20v40h15.5a2.2 2.2 0 0 1 1.7 3.6L51.7 73.4a2.2 2.2 0 0 1-3.4 0L22.8 43.6a2.2 2.2 0 0 1 1.7-3.6H40z" fill="#fff"/></svg><span>Nookaro</span></a>'
+            f'<span class="sp"></span><nav class="langs" aria-label="Country">{"".join(countries)}</nav>{langs}</div></header>'
+            f'<div class="ad">{ad}</div>')
+
+
+def footer(here, L):
+    t = T[L["lang"]] if L else None
+    text = t["foot"] if t else "Nookaro earns a small commission when you buy through our links, at no extra cost to you. As an Amazon Associate we earn from qualifying purchases."
+    info_lbl = t["info"] if t else "About Nookaro"
+    info = link(here, (L["base"] + "/info") if L else "about")
+    return (f'<footer><div class="wrap"><p>{text}</p><p>© 2026 Nookaro · deals@nookaro.com</p>'
+            f'<nav><a href="{info}">{info_lbl}</a><a href="https://www.instagram.com/nookaro.deals/" rel="noopener">Instagram</a></nav></div></footer>')
+
+
+
+
+def write(path, content):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+
+# ---------- page builders ----------
+def thumb(here, d, cls="thumb"):
+    if d.get("image"):
+        inner = f'<img src="{asset(here, "deals/" + d["image"])}" alt="{esc(d["name"])}" loading="lazy">'
+    else:
+        inner = ICONS[d["cat"]]
+    num = f'<span class="num">{d["id"]}</span>' if cls == "thumb" else ""
+    return f'<div class="{cls}{" photo" if d.get("image") else ""}">{num}{inner}</div>'
+
+
+def build_country(L):
+    lang, t, here = L["lang"], T[L["lang"]], L["base"]
+    cname = COUNTRY_NAME[L["country"]][lang]
+    title = f'{t["title"]} · Nookaro {cname}'
+    desc = t["meta"].format(c=cname)
+    deals = deals_for(L)
+    used = sorted({d["store"] for d in deals})
+    legend = "".join(f'<span><i class="dot" style="background:var({STORES[s][1]})"></i>{STORES[s][0]}</span>' for s in used)
+    present = ["all"] + [c for c in CATS[1:] if any(d["cat"] == c for d in deals)]
+    cats = "".join(f'<button type="button" data-cat="{c}" aria-pressed="{str(c == "all").lower()}">{CAT_NAME[lang][c]}</button>' for c in present)
+    cards = []
+    for i, d in enumerate(deals):
+        name, col = STORES[d["store"]]
+        cards.append(
+            f'<a class="deal" data-cat="{d["cat"]}" style="--s:var({col});--i:{i}" href="{link(here, here + "/deal/" + str(d["id"]))}">'
+            f'{thumb(here, d)}<div class="meta">'
+            f'<span class="store">{t["cond_" + d["condition"]]} · {t["at"].format(s=name)}</span>'
+            f'<h2>{esc(d["name"])}</h2><div class="row"><span class="was">{money(d["was"], lang)}</span>'
+            f'<span class="now">{money(now_price(d), lang)}</span><span class="off">-{d["off"]}%</span></div>'
+            f'<span class="small">{t["checked"].format(t=CHECKED)}</span></div></a>')
+    if deals:
+        top = (f'<div class="legend">{legend}</div><p class="notice">{t["tk_note"].format(d=DATE_SHORT, t=CHECKED)}</p>'
+               f'<p class="small" style="margin:0 0 12px">{t["expired"]}</p><div class="list" id="list">{"".join(cards)}</div>')
+        catnav = f'<nav class="cats" aria-label="{CAT_NAME[lang]["all"]}"><div class="wrap">{cats}</div></nav>'
+    else:
+        top, catnav = f'<p class="notice">{t["none"]}</p>', ""
+    body = (header(here, L) + catnav +
+            f'<main class="wrap"><div class="head"><h1>{t["title"]}</h1><p class="date">{cname} · {DATE[lang]} · <span id="count">{t["deals_n"].format(n=len(deals))}</span></p></div>'
+            f'{top}{join(t)}</main>' + footer(here, L))
+    script = ('<script>(function(){var bs=document.querySelectorAll(".cats button"),cs=document.querySelectorAll(".deal"),c=document.getElementById("count"),f='
+              + json.dumps(t["deals_n"]) + ';bs.forEach(function(b){b.addEventListener("click",function(){var k=b.dataset.cat,n=0;'
+              'bs.forEach(function(x){x.setAttribute("aria-pressed",x===b)});cs.forEach(function(d){var s=k==="all"||d.dataset.cat===k;d.hidden=!s;if(s)n++});'
+              'c.textContent=f.replace("{n}",n)})})})();</script>')
+    write(page_path(here), head(title, desc, here, L["hl"], f"{SITE}/{here}/", hreflang("")) + body + script + tail())
+
+
+def join(t):
+    return (f'<section class="join"><h2>{t["join_h"]}</h2><p>{t["join_p"]}</p>'
+            f'<div><span class="btn" aria-disabled="true">{t["join_b"]}</span></div></section>')
+
+
+def build_deal(L, d):
+    lang, t, base = L["lang"], T[L["lang"]], L["base"]
+    here = f"{base}/deal/{d['id']}"
+    cname = COUNTRY_NAME[L["country"]][lang]
+    sname, col = STORES[d["store"]]
+    save = t["save"].format(v=money(d["was"] - d["price"], lang))
+    body = (header(here, L, f"deal/{d['id']}") + f'<main class="wrap"><a class="back" href="{link(here, base)}">{t["back"]}</a>'
+            f'<article class="detail" style="--s:var({col})"><span class="store">{t["cond_" + d["condition"]]} · {CAT_NAME[lang][d["cat"]]}</span>'
+            f'<h1>{esc(d["name"])}</h1><p class="small" style="margin:0">{t["checked_full"].format(d=DATE_SHORT, t=CHECKED)} · {t["ad"]}</p>'
+            f'{thumb(here, d, "hero")}<div class="row"><span class="was" title="{t["was_lbl"]}">{money(d["was"], lang)}</span>'
+            f'<span class="now">{money(now_price(d), lang)}</span><span class="off">-{d["off"]}%</span><span class="small">{t["was_lbl"]}: {money(d["was"], lang)} · {save}</span></div>'
+            f'<div class="stores"><a class="st best" href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
+            f'<span class="nm"><i class="dot" style="background:var({col})"></i>{sname}</span>'
+            f'<span class="pr">{money(now_price(d), lang)}</span><span class="go">{t["view_at"].format(s=sname)}</span></a></div>'
+            f'<p class="notice" style="margin:0">{t["tk_note"].format(d=DATE_SHORT, t=CHECKED)}</p></article>'
+            f'{join(t)}</main>' + footer(here, L))
+    title = f'{d["name"]} -{d["off"]}% · Nookaro {cname}'
+    write(page_path(base, "deal", str(d["id"])), head(title, t["meta"].format(c=cname), here, L["hl"], f"{SITE}/{here}/", hreflang(f"deal/{d['id']}/")) + body + tail())
+
+
+def build_info(L):
+    lang, t, base = L["lang"], T[L["lang"]], L["base"]
+    here = f"{base}/info"
+    cname = COUNTRY_NAME[L["country"]][lang]
+    secs = "".join(f"<h2>{h}</h2><p>{p.format(c=cname)}</p>" if h not in ("Contact", "Kontakt") else
+                   f'<h2>{h}</h2><p><a href="mailto:{p}">{p}</a></p>' for h, p in INFO[lang])
+    ch, cp = COMPANY[lang]
+    secs += f"<h2>{ch}</h2><p>{cp.format(ez=EZ)}</p>"
+    body = (header(here, L, "info") + f'<main class="wrap"><a class="back" href="{link(here, base)}">{t["back"]}</a>'
+            f'<article class="prose"><h1 style="margin-bottom:8px">{t["info"]}</h1>{secs}</article></main>' + footer(here, L))
+    write(page_path(base, "info"), head(f'{t["info"]} · Nookaro', t["meta"].format(c=cname), here, L["hl"], f"{SITE}/{here}/", hreflang("info/")) + body + tail())
+
+
+def build_root():
+    here = ""
+    frag = MODE == "preview"
+    cards = []
+    for L in LOCALES:
+        lang = L["lang"]
+        c = COUNTRY_NAME[L["country"]]
+        if L["lang"] == "en":
+            continue
+        sub = {"nl": "Nederlands · bol, Amazon.nl, Coolblue", "be": "Nederlands · bol, Amazon.com.be, Coolblue",
+               "be/fr": "Français · bol, Amazon.com.be, Coolblue", "fr": "Français · Amazon.fr, Fnac, Cdiscount",
+               "de": "Deutsch · Amazon.de, MediaMarkt, Otto"}[L["base"]]
+        nm = c["en"] + (" (Dutch)" if L["base"] == "be" else " (French)" if L["base"] == "be/fr" else "")
+        en = next(x for x in LOCALES if x["country"] == L["country"] and x["lang"] == "en")
+        cards.append(f'<div class="country" data-hl="{L["hl"]}"><a href="{link(here, L["base"])}"><b>{nm}</b><span>{sub}</span></a>'
+                     f'<a class="en" href="{link(here, en["base"])}" hreflang="{en["hl"]}">In English →</a></div>')
+    body = (header(here, None) + '<main class="wrap"><section class="hero-root"><div class="hero-text"><h1>Today\'s best deals, straight from the store.</h1>'
+            '<p>Nookaro picks real deals from big online shops every day and links you straight to the store. Pick your country to see today\'s deals.</p></div>'
+            '<div class="stage" aria-hidden="true"><div class="cube"><div class="face front"><svg class="big" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="var(--brand)"/><path d="M40 0h20v40h15.5a2.2 2.2 0 0 1 1.7 3.6L51.7 73.4a2.2 2.2 0 0 1-3.4 0L22.8 43.6a2.2 2.2 0 0 1 1.7-3.6H40z" fill="#fff"/></svg></div><div class="face side"></div><div class="face bottom"></div></div>'
+            '<div class="tag t1"><s>€89,99</s> <b>€44,99</b></div><div class="tag t2">-50%</div><div class="tag t3"><b>-38%</b> bol</div><div class="shadow"></div></div></section>'
+            f'<div class="countries">{"".join(cards)}</div>'
+            '<div class="steps"><div><b>Real store prices</b><p>Prices and discounts come straight from the store\'s own product data.</p></div>'
+            '<div><b>One tap to the store</b><p>Every deal links straight to the product page at the store.</p></div>'
+            '<div><b>Daily on Instagram</b><p>The best deals in our Instagram Stories, full list here.</p></div></div></main>' + footer(here, None))
+    script = ('<script>(function(){var l=(navigator.language||"").toLowerCase(),m=l.indexOf("nl-be")===0?"nl-BE":l.indexOf("fr-be")===0?"fr-BE":'
+              'l.indexOf("nl")===0?"nl-NL":l.indexOf("fr")===0?"fr-FR":l.indexOf("de")===0?"de-DE":"";if(!m)return;'
+              'var a=document.querySelector(\'.country[data-hl="\'+m+\'"]\');if(a)a.classList.add("suggest")})();</script>')
+    alt = "".join(f'<link rel="alternate" hreflang="{L["hl"]}" href="{SITE}/{L["base"]}/">' for L in LOCALES) + f'<link rel="alternate" hreflang="x-default" href="{SITE}/">'
+    desc = "Nookaro: daily checked deals for the Netherlands, Belgium, France and Germany."
+    write(page_path(""), head("Nookaro", desc, here, "en", f"{SITE}/", alt, fragment=frag) + body + script + tail(frag))
+    # English about page
+    here = "about"
+    body = (header(here, None) + f'<main class="wrap"><a class="back" href="{link(here, "")}">← Nookaro</a><article class="prose"><h1>About Nookaro</h1>'
+            '<h2>What Nookaro is</h2><p>Nookaro collects the best daily deals from large online shops in the Netherlands, Belgium, France and Germany, posts them on Instagram and lists them here with current prices.</p>'
+            '<h2>How we pick deals</h2><p>Every day we pick deals from our partner stores\' own product data. A discount is always shown against a reference price from the store itself. We are building our own price history so we can also check discounts over 30 days. Expired deals are removed.</p>'
+            '<h2>Affiliate links</h2><p>Store links are affiliate links. If you buy through one, Nookaro earns a small commission from the store at no extra cost to you. As an Amazon Associate we earn from qualifying purchases.</p>'
+            '<h2>Privacy</h2><p>This site sets no Nookaro tracking cookies and collects no personal data. Stores you click through to may set cookies to credit the sale to Nookaro; their privacy policies apply. Price alerts are stored only in your own browser.</p>'
+            f'<h2>Company</h2><p>{COMPANY["en"][1].format(ez=EZ)}</p>'
+            '<h2>Contact</h2><p><a href="mailto:deals@nookaro.com">deals@nookaro.com</a></p></article></main>' + footer(here, None))
+    write(page_path("about"), head("About Nookaro", desc, here, "en", f"{SITE}/about/") + body + tail())
+
+
+def build_404():
+    body = (header("", None) + '<main class="wrap"><section class="hero-root"><h1>This deal is gone.</h1><p>Deals end fast. Pick your country for today\'s list.</p></section>'
+            '<div class="countries">' + "".join(f'<a class="country" href="/{L["base"]}/"><b>{L["label"]}</b><span>{COUNTRY_NAME[L["country"]]["en"]}</span></a>' for L in LOCALES if L["lang"] != "en")
+            + '</div></main>')
+    import re
+    page = head("Not found · Nookaro", "Page not found", "", "en", f"{SITE}/") + body + tail()
+    page = re.sub(r'href="(?!https?:|/|#|mailto:)([^"]*)"', lambda m: 'href="/' + (m.group(1) if m.group(1) != "./" else "") + '"', page)
+    write(os.path.join(OUT, "404.html"), page)
+
+
+if __name__ == "__main__":
+    shutil.rmtree(OUT, ignore_errors=True)
+    os.makedirs(os.path.join(OUT, "assets"))
+    for f in ["style.css", "icon.svg", "favicon-32.png", "apple-touch-icon.png"]:
+        shutil.copy(os.path.join("src", f), os.path.join(OUT, "assets", f))
+    os.makedirs(os.path.join(OUT, "assets", "deals"))
+    for d in DEALS:
+        if d.get("image"):
+            shutil.copy(os.path.join("data", "img", d["image"]), os.path.join(OUT, "assets", "deals", d["image"]))
+    for L in LOCALES:
+        build_country(L)
+        build_info(L)
+        for d in deals_for(L):
+            build_deal(L, d)
+    build_root()
+    if MODE == "prod":
+        build_404()
+        write(os.path.join(OUT, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: https://nookaro.com/sitemap.xml\n")
+        urls = ["/", "/about/"] + [f"/{L['base']}/{s}" for L in LOCALES for s in ["", "info/"] + [f"deal/{d['id']}/" for d in deals_for(L)]]
+        write(os.path.join(OUT, "sitemap.xml"), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+              + "".join(f"<url><loc>{SITE}{u}</loc></url>" for u in urls) + "</urlset>")
+    n = sum(len(f) for _, _, f in os.walk(OUT))
+    print(OUT, "files:", n)

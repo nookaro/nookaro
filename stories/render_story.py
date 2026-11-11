@@ -1,0 +1,120 @@
+"""Render 1080x1920 Nookaro Instagram Story images from deal data.
+
+Usage: python3 render_story.py deals.json out_dir
+Each deal: {store, name, brand, price, old_price, old_label, badge, image (optional local path), slug}
+Store styles: coolblue, amazon, bol, other.
+"""
+import json, sys, base64, pathlib, html
+from playwright.sync_api import sync_playwright
+
+ICON = '<svg viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#FF5543"/><path d="M40 0h20v40h15.5a2.2 2.2 0 0 1 1.7 3.6L51.7 73.4a2.2 2.2 0 0 1-3.4 0L22.8 43.6a2.2 2.2 0 0 1 1.7-3.6H40z" fill="#fff"/></svg>'
+
+STORES = {
+    "coolblue": {"label": "Coolblue", "bg1": "#0a6fd1", "bg2": "#06327a", "chip": "#ffffff", "chipInk": "#0a5fb4", "accent": "#ff6a00"},
+    "amazon":   {"label": "Amazon.nl", "bg1": "#232f3e", "bg2": "#0f141b", "chip": "#ff9900", "chipInk": "#131921", "accent": "#ff9900"},
+    "bol":      {"label": "bol", "bg1": "#1d2bd6", "bg2": "#0b0f7a", "chip": "#ffffff", "chipInk": "#0000a4", "accent": "#ffd600"},
+    "other":    {"label": "Deal", "bg1": "#ff5543", "bg2": "#b8261a", "chip": "#ffffff", "chipInk": "#c2301f", "accent": "#131925", "pct": "#131925"},
+}
+
+def euro(v):
+    s = f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return s[:-3] + ",-" if s.endswith(",00") else s
+
+FONT_DIR = pathlib.Path(__file__).parent / "fonts"
+def _fonts():
+    out = ""
+    for w, n in [(600, "SemiBold"), (700, "Bold"), (800, "ExtraBold"), (900, "Black")]:
+        f = FONT_DIR / f"InterDisplay-{n}.otf"
+        if f.exists():
+            out += f"@font-face{{font-family:'Nk';src:url(data:font/otf;base64,{base64.b64encode(f.read_bytes()).decode()});font-weight:{w}}}"
+    return out
+FONTS = _fonts()
+
+CSS = """
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1920px;font-family:'Nk','Inter Display','Inter',sans-serif;color:#131925;overflow:hidden;
+ background:radial-gradient(1200px 900px at 85% 8%, rgba(255,255,255,.16), transparent 60%),linear-gradient(165deg,var(--bg1),var(--bg2));position:relative}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.09) 2.5px,transparent 3px);background-size:44px 44px;mask-image:linear-gradient(180deg,#000 0%,transparent 45%,transparent 80%,#000 100%)}
+.top{position:absolute;top:210px;left:80px;right:80px;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:18px;color:#fff;font-weight:800;font-size:54px;letter-spacing:-1px}
+.logo svg{width:72px;height:72px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.25))}
+.chip{background:var(--chip);color:var(--chipInk);font-weight:800;font-size:36px;padding:14px 30px;border-radius:999px;letter-spacing:.5px}
+.card{position:absolute;top:340px;left:70px;right:70px;height:1130px;background:#fff;border-radius:48px;box-shadow:0 40px 80px rgba(0,0,0,.28);overflow:hidden}
+.img{height:640px;background:#f4f6f9;display:flex;align-items:center;justify-content:center;position:relative}
+.img.photo{background:#fff}
+.img img{max-width:82%;max-height:86%;object-fit:contain}
+.ph{color:#a3acba;font-size:34px;font-weight:600;letter-spacing:2px;text-transform:uppercase;text-align:center;line-height:1.4}
+.ph b{display:block;font-size:110px;line-height:1;margin-bottom:12px;color:#d5dbe3}
+.pct{position:absolute;top:34px;right:34px;width:220px;height:220px;border-radius:50%;background:var(--pctbg,#ff5543);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-8deg);box-shadow:0 14px 30px rgba(255,85,67,.4)}
+.pct span{font-size:26px;font-weight:700;letter-spacing:1px}
+.pct strong{font-size:66px;font-weight:900;line-height:1;letter-spacing:-2px;margin-top:4px}
+.badge{position:absolute;left:34px;top:34px;background:#131925;color:#fff;font-size:28px;font-weight:800;letter-spacing:1.5px;padding:12px 22px;border-radius:14px;text-transform:uppercase}
+.info{padding:44px 56px 0}
+.brand{font-size:32px;font-weight:700;color:#6b7484;text-transform:uppercase;letter-spacing:3px}
+.name{font-size:58px;font-weight:800;line-height:1.08;letter-spacing:-1.2px;margin-top:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prices{display:flex;align-items:flex-end;gap:28px;margin-top:34px}
+.now{font-size:150px;font-weight:900;letter-spacing:-6px;line-height:.85;color:#131925}
+.now small{font-size:80px;letter-spacing:-2px;margin-right:6px}
+.was{padding-bottom:12px}
+.was .lab{font-size:28px;color:#6b7484;font-weight:600}
+.was .old{font-size:52px;font-weight:700;color:#8a93a3;text-decoration:line-through;text-decoration-thickness:5px;text-decoration-color:#ff5543}
+.save{display:inline-block;margin-top:28px;background:#e8f6ee;color:#1a7f45;font-weight:800;font-size:34px;padding:12px 24px;border-radius:14px}
+.cta{position:absolute;top:1490px;left:0;right:0;text-align:center;color:#fff;font-size:44px;font-weight:800;letter-spacing:-.5px}
+.cta .arrow{display:block;font-size:56px;line-height:1;margin-bottom:6px;color:var(--accent)}
+.slot{position:absolute;top:1615px;left:50%;transform:translateX(-50%);width:520px;height:110px;border:4px dashed rgba(255,255,255,.45);border-radius:28px;color:rgba(255,255,255,.7);font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:1px}
+.slot.final{border-color:transparent;color:transparent}
+.bio{position:absolute;top:1505px;left:0;right:0;text-align:center;color:#fff}
+.bio .no{display:inline-block;background:#fff;color:var(--bg2);font-size:46px;font-weight:900;padding:10px 30px;border-radius:18px;letter-spacing:-.5px}
+.bio .t{font-size:46px;font-weight:800;margin-top:22px;letter-spacing:-.5px}
+.bio .u{font-size:34px;font-weight:700;opacity:.85;margin-top:6px}
+.adv{position:absolute;top:1760px;left:0;right:0;text-align:center}
+.adv span{background:rgba(0,0,0,.42);color:#fff;font-size:28px;font-weight:700;padding:10px 22px;border-radius:999px;letter-spacing:.5px}
+"""
+
+def page(d, final=False):
+    s = STORES[d.get("store", "other")]
+    pct = round((1 - d["price"] / d["old_price"]) * 100) if d.get("old_price") else None
+    img = ""
+    if d.get("image") and pathlib.Path(d["image"]).exists():
+        b = base64.b64encode(pathlib.Path(d["image"]).read_bytes()).decode()
+        img = f'<img src="data:image/{pathlib.Path(d["image"]).suffix[1:]};base64,{b}">'
+    else:
+        img = '<div class="ph"><b>&#9634;</b>productfoto</div>'
+    whole, _, cents = euro(d["price"]).partition(",")
+    badge = f'<div class="badge">{html.escape(d["badge"])}</div>' if d.get("badge") else ""
+    pcthtml = f'<div class="pct"><span>KORTING</span><strong>-{pct}%</strong></div>' if pct else ""
+    was = ""
+    if d.get("old_price"):
+        was = f'<div class="was"><div class="lab">{html.escape(d.get("old_label","Was"))}</div><div class="old">€{euro(d["old_price"])}</div></div>'
+    save = f'<div class="save">Je bespaart €{euro(d["old_price"]-d["price"])}</div>' if d.get("old_price") else ""
+    if d.get("deal_no"):
+        cta = (f'<div class="bio"><span class="no">DEAL {d["deal_no"]}</span><div class="t">Link in bio &#8593;</div>'
+               f'<div class="u">nookaro.com/nl &middot; deal {d["deal_no"]}</div></div>')
+    else:
+        cta = (f'<div class="cta"><span class="arrow">&#8595;</span>Tik op de link</div>'
+               f'<div class="slot{" final" if final else ""}">LINK-STICKER HIER</div>')
+    return f"""<html><head><meta charset="utf-8"><style>{FONTS}:root{{--bg1:{s['bg1']};--bg2:{s['bg2']};--chip:{s['chip']};--chipInk:{s['chipInk']};--accent:{s['accent']};--pctbg:{s.get('pct','#ff5543')}}}{CSS}</style></head>
+<body><div class="dots"></div>
+<div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}</div></div>
+<div class="card"><div class="img{' photo' if '<img' in img else ''}">{img}{badge}{pcthtml}</div>
+<div class="info"><div class="brand">{html.escape(d.get('brand',''))}</div><div class="name">{html.escape(d['name'])}</div>
+<div class="prices"><div class="now"><small>€</small>{whole}{(',' + cents) if cents and cents!='-' else ',-'}</div>{was}</div>{save}</div></div>
+{cta}
+<div class="adv"><span>#adv · affiliate link · nookaro.com</span></div>
+</body></html>"""
+
+def render(deals, out, final=False, fmt="png"):
+    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
+        files = []
+        for d in deals:
+            pg.set_content(page(d, final)); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(150)
+            ext = "jpg" if fmt == "jpeg" else "png"
+            f = out / f"story-{d.get('slug', d['store'])}.{ext}"
+            pg.screenshot(path=str(f), type=fmt, **({"quality": 90} if fmt == "jpeg" else {})); files.append(f)
+        b.close()
+    return files
+
+if __name__ == "__main__":
+    render(json.load(open(sys.argv[1])), sys.argv[2], final="--final" in sys.argv)

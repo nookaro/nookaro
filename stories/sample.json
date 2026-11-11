@@ -1,0 +1,6 @@
+[
+ {"store":"coolblue","slug":"coolblue-denon","brand":"Denon","name":"Denon Home 350 Wit","price":265,"old_price":481,"old_label":"Nieuwprijs","badge":"Tweedekans · als nieuw"},
+ {"store":"amazon","slug":"amazon-sample","brand":"Philips","name":"Philips Airfryer XXL 7,2 liter","price":149.99,"old_price":229.99,"old_label":"Adviesprijs"},
+ {"store":"bol","slug":"bol-sample","brand":"Oral-B","name":"Oral-B iO 6 elektrische tandenborstel","price":89,"old_price":149,"old_label":"Was"},
+ {"store":"other","slug":"other-sample","brand":"Ecovacs","name":"Ecovacs Deebot X12 Pro Omni robotstofzuiger","price":780,"old_price":1199,"old_label":"Nieuwprijs","badge":"Tweedekans · onbeschadigd"}
+]

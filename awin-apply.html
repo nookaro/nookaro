@@ -1,0 +1,164 @@
+<title>Nookaro Awin Başvuruları</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow work column; sticky progress bar; programs grouped by priority, each row expands to its ready-to-paste message */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --ink:#131925; --muted:#5d6676; --line:#e2e5eb;
+  --brand:#ff5543; --brand-ink:#c2301f; --ok:#1f8a4c; --ok-bg:#e5f4ea; --warn:#a15c00; --warn-bg:#fff1dc;
+  --display:"Outfit",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f131b; --surface:#171c26; --ink:#eef1f6; --muted:#9aa3b2; --line:#2a3140;
+  --brand:#ff6a5a; --brand-ink:#ff8a7d; --ok:#5fd18e; --ok-bg:#163223; --warn:#f2b45a; --warn-bg:#3a2a12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f131b; --surface:#171c26; --ink:#eef1f6; --muted:#9aa3b2; --line:#2a3140;
+  --brand:#ff6a5a; --brand-ink:#ff8a7d; --ok:#5fd18e; --ok-bg:#163223; --warn:#f2b45a; --warn-bg:#3a2a12; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:760px;margin:0 auto}
+header{padding-block:28px 12px}
+h1{font:700 1.7rem/1.15 var(--display);margin:0;text-wrap:balance}
+h1 span{color:var(--brand)}
+.lede{color:var(--muted);margin:.4rem 0 0;max-width:62ch}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center}
+.track{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.fill{height:100%;background:var(--brand);width:0;transition:width .3s}
+.count{font:500 .85rem var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+h2{font:700 1.1rem var(--display);margin:28px 0 4px}
+.gnote{color:var(--muted);font-size:.9rem;margin:0 0 10px}
+.list{display:grid;gap:8px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.done{opacity:.6}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 14px}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--ok);margin:0}
+.name{min-width:0}
+.name b{font-weight:600}
+.reg{display:inline-block;font:500 .7rem var(--mono);letter-spacing:.06em;padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:2px}
+.stats{font:500 .78rem var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);display:block;margin-top:2px}
+.slow{color:var(--warn)}
+.chev{color:var(--muted);transition:transform .2s}
+details[open] .chev{transform:rotate(90deg)}
+.body{padding:0 14px 14px;display:grid;gap:10px}
+pre{white-space:pre-wrap;word-wrap:break-word;margin:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font:13.5px/1.55 var(--body);max-height:320px;overflow:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:600 .9rem var(--body);border:0;border-radius:8px;padding:9px 14px;background:var(--brand);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.tip{font-size:.85rem;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:.9rem;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.steps{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:14px;font-size:.92rem}
+.steps ol{margin:.2rem 0 0;padding-left:1.2rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Awin başvuru listesi <span>·</span> Nookaro</h1>
+  <p class="lede">Sıradaki programı aç, mesajı kopyala, Awin'de yapıştır ve başvurunca kutuyu işaretle. İşaretler bu tarayıcıda saklanır.</p>
+  <div class="steps">Her başvuruda:
+    <ol><li>Awin'de programı ara → <b>Join</b></li><li>Promotion: <b>nookaro.com</b> (yoksa Content)</li><li>Mesajı yapıştır → T&amp;C kutusu → <b>Join</b></li></ol>
+  </div>
+</header>
+<div class="bar"><div class="track"><div class="fill" id="fill"></div></div><span class="count" id="count">0 / 0</span></div>
+<main id="groups"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const G=[
+ {t:"Grup 1: Elektronik ve büyük markalar",n:"En yüksek gelir potansiyeli. İlk dördü zaten gönderildi.",items:[
+  ["SharkNinja NL","NL","0,25","%89",133,"kitchen appliances, home and electronics","Ninja air fryers, blenders and Shark vacuums are among the most requested products by our audience, especially around Black Friday.",1],
+  ["SharkNinja BE","BE","0,20","%97",104,"kitchen appliances, home and electronics","Ninja air fryers, blenders and Shark vacuums are among the most requested products by our Belgian audience, especially around Black Friday.",1],
+  ["EcoFlow NL","NL","1,10","%98",58,"electronics, smart home and outdoor gear","Portable power stations, solar panels and home battery solutions are a growing interest for Dutch and Belgian households, and EcoFlow's range fits our audience perfectly.",1],
+  ["Joybuy BNL","NL","0,84","%99",110,"electronics, gadgets, home appliances and personal care","Joybuy's wide range of electronics and brand products at competitive prices fits our audience perfectly, especially for Black Friday and holiday deals.",1],
+  ["TP-Link Store NL","NL","0,79","%99",76,"electronics, smart home and gadgets","Mesh Wi-Fi systems, routers, Tapo security cameras and smart plugs are popular, practical upgrades for our audience.",1],
+  ["Proshop NL","NL","0,67","%97",53,"electronics, computers, gaming and gadgets","Proshop's large range of laptops, components, TVs and gaming gear at sharp prices is exactly what our deal hunters look for, especially around Black Friday."],
+  ["Vanden Borre BE","BE","0,45","%93",46,"electronics, TVs and home appliances","Vanden Borre is a trusted name for Belgian shoppers, and its TVs, laptops and household appliances are a natural fit for our Belgian audience."],
+  ["reBuy NL","NL","0,78","%78",70,"electronics, smartphones and gadgets","Refurbished smartphones, laptops and consoles are a popular and sustainable way to save money, and reBuy's checked refurbished range fits our deal audience well."],
+  ["Xiaomi NL","NL","5,31","%90",163,"electronics, smartphones and smart home","Xiaomi smartphones, robot vacuums, scooters and smart home products offer great value and are among the most shared deals with our audience."],
+  ["Sony NL","NL","0,15","%85",117,"electronics, audio and TVs","Sony headphones, speakers and TVs are among the most popular electronics deals with our audience, especially around Black Friday."],
+  ["Sony BE","BE","0,24","%82",116,"electronics, audio and TVs","Sony headphones, speakers and TVs are among the most popular electronics deals with our Belgian audience, especially around Black Friday."]
+ ]},
+ {t:"Grup 2: Mutfak ve ev aletleri",n:"Black Friday'den önce gönder: bu markalar o hafta çok indirim yapıyor.",items:[
+  ["AEG BE","BE","1,29","%78",120,"home appliances, kitchen and electronics","AEG washing machines, ovens and vacuums are high-quality appliances that our Belgian audience actively looks for when good deals appear."],
+  ["Rowenta BE","BE","0,66","%100",110,"home appliances, kitchen and personal care","Rowenta vacuums, irons, steamers and hair care tools are everyday products that perform very well as deals with our audience."],
+  ["De'Longhi BE","BE","0,62","%92",107,"kitchen appliances, coffee and home","De'Longhi coffee machines are one of the most requested kitchen deals with our audience, especially for Black Friday and the holidays."],
+  ["Kenwood NL","NL","0,59","%88",107,"kitchen appliances and home","Kenwood kitchen machines, blenders and food processors are popular gifts and upgrades, and fit our kitchen deal content perfectly."],
+  ["Kenwood BE","BE","0,40","%100",107,"kitchen appliances and home","Kenwood kitchen machines, blenders and food processors are popular gifts and upgrades for our Belgian audience."],
+  ["KitchenAid BE","BE","0,56","%84",70,"kitchen appliances and home","KitchenAid stand mixers and kitchen appliances are iconic products that our audience waits for every Black Friday and holiday season."],
+  ["KitchenAid NL","NL","0,32","%91",76,"kitchen appliances and home","KitchenAid stand mixers and kitchen appliances are iconic products that our audience waits for every Black Friday and holiday season."],
+  ["Tefal BE","BE","0,39","%100",110,"kitchen, cookware and home appliances","Tefal pans, air fryers and kitchen appliances are everyday essentials that perform very well as deals with our audience."],
+  ["Tefal NL","NL","0,21","%97",104,"kitchen, cookware and home appliances","Tefal pans, air fryers and kitchen appliances are everyday essentials that perform very well as deals with our audience."],
+  ["Moulinex BE","BE","0,36","%100",93,"kitchen appliances and home","Moulinex air fryers, food processors and multicookers are affordable kitchen upgrades that are very popular with our audience."],
+  ["Coway NL","NL","0,69","%95",60,"home appliances, air quality and smart home","Air purifiers are a growing interest for Dutch households, especially in autumn and winter, and Coway's range fits our home deals content well."],
+  ["Pro Breeze NL","NL","1,09","%100",75,"home appliances, heating and air quality","Dehumidifiers, heaters and fans are seasonal best-sellers in the Netherlands, and Pro Breeze products are a great fit for our seasonal home deals."]
+ ]},
+ {t:"Grup 3: Sağlık, güzellik, spor, evcil hayvan",n:"Grup 1 ve 2'den onay gelmeye başlayınca gönder.",items:[
+  ["Myprotein BE","BE","0,59","%96",55,"health, fitness and sports nutrition","Protein, supplements and activewear are popular deals with our audience, and Myprotein's frequent promotions fit our daily deal format perfectly."],
+  ["Myprotein NL","NL","0,24","%96",56,"health, fitness and sports nutrition","Protein, supplements and activewear are popular deals with our audience, and Myprotein's frequent promotions fit our daily deal format perfectly."],
+  ["Holland & Barrett NL","NL","0,31","%100",78,"health, vitamins and personal care","Vitamins, supplements and natural beauty products are everyday purchases for our audience, and Holland & Barrett's promotions are a great fit."],
+  ["LOOKFANTASTIC NL","NL","0,15","%98",51,"beauty, skincare and personal care","Premium skincare, haircare and beauty brands at a discount are among the most popular deals with our audience, especially around Black Friday."],
+  ["HairLust NL","NL","0,52","%100",28,"beauty and personal care","HairLust's hair growth and haircare products are a popular personal care category with our audience."],
+  ["adidas BE","BE","0,18","%90",64,"sports, shoes and clothing","adidas sneakers and sportswear are among the most clicked fashion deals with our Belgian audience."],
+  ["adidas NL","NL","0,10","%85",62,"sports, shoes and clothing","adidas sneakers and sportswear are among the most clicked fashion deals with our audience."],
+  ["Zooplus NL-BE","NL","0,14","%91",68,"pets, home and everyday essentials","Pet food and accessories are recurring purchases for many households in our audience, and Zooplus deals fit our daily selection well."],
+  ["Lentiamo BE","BE","0,82","%97",40,"health and personal care","Contact lenses, glasses and sunglasses at good prices are a practical, recurring deal category for our Belgian audience."]
+ ]},
+ {t:"Grup 4: Niş mağazalar, yüksek EPC",n:"Daha az tıklama alırlar ama satış başına kazançları yüksek. Uygun deal çıktıkça paylaşılır.",items:[
+  ["OfficeCity NL","NL","9,87","%100",null,"home, office furniture and work-from-home gear","Office chairs, desks and work-from-home furniture are a popular category with our audience, and OfficeCity's range fits our home and office deals well."],
+  ["Sanitair Online NL","NL","4,53","%100",null,"home improvement, bathroom and DIY","Bathroom renovation products and sanitary ware from top brands are a strong deal category for Dutch homeowners in our audience."],
+  ["Tuinmeubelshop NL","NL","3,25","%88",48,"home, garden and outdoor living","Garden furniture is one of the biggest seasonal deal categories in the Netherlands, and Tuinmeubelshop's range fits our spring and summer content perfectly."],
+  ["DeubaXXL NL","NL","0,40","%99",49,"home, garden and household products","DeubaXXL's wide range of affordable home, garden and household products fits our daily deal selection very well."],
+  ["DeubaXXL BE","BE","0,87","%100",43,"home, garden and household products","DeubaXXL's wide range of affordable home, garden and household products fits our daily deal selection for Belgian shoppers very well."],
+  ["ROBBshop","NL","0,95","%99",53,"smart home, electronics and gadgets","Smart home products like smart lighting, sensors and security are a growing interest for our audience, and ROBBshop's specialist range is a great fit."],
+  ["Donrox","NL","0,81","%100",72,"gadgets, car and outdoor accessories","Electric tyre inflators and mini compressors are practical, giftable gadgets that work well as deals with our audience."],
+  ["Braadbaas NL","NL","0,76","%96",80,"home, garden and BBQ","BBQs and outdoor cooking gear are a popular seasonal deal category with our audience, especially in spring and summer."]
+ ]}
+];
+const msg=(b,cats,line)=>`Hi ${b} team,
+
+Nookaro (nookaro.com, Instagram @nookaro.deals) is a new deals platform for shoppers in the Netherlands and Belgium, operated by SERVEXA (KvK 99622335). Our site is available in Dutch, French and English.
+
+Every day we publish a small, hand-picked selection of verified deals on ${cats}. Deals are shared as Instagram Stories and Reels that link to a deal page on our website. ${line}
+
+All content is clearly marked #adv with affiliate links disclosed. We do not use cashback, coupon codes, incentivised traffic or paid search on your brand terms.
+
+We would love to feature ${b}. Thank you!`;
+const brand=n=>n.replace(/ (NL|BE|BNL|NL-BE|Store NL)$/,"").replace(" Store","");
+const KEY="nookaro-awin-done";
+let done={};try{done=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(done))}catch(e){}};
+const root=document.getElementById("groups");let all=0;
+G.forEach(g=>{
+  const h=document.createElement("h2");h.textContent=g.t;root.append(h);
+  const p=document.createElement("p");p.className="gnote";p.textContent=g.n;root.append(p);
+  const list=document.createElement("div");list.className="list";root.append(list);
+  g.items.forEach(([name,reg,epc,appr,days,cats,line,pre])=>{
+    all++;const id=name.toLowerCase().replace(/[^a-z0-9]+/g,"-");
+    if(pre&&!(id in done))done[id]=true;
+    const text=msg(brand(name),cats,line);
+    const d=document.createElement("details");
+    d.innerHTML=`<summary><input type="checkbox" id="cb-${id}" aria-label="${name} başvuruldu"><span class="name"><b>${name}</b><span class="reg">${reg}</span><span class="stats">EPC €${epc} · onay ${appr} · ${days?`<span class="${days>110?"slow":""}">ödeme ~${days} gün</span>`:"ödeme verisi yok"}</span></span><span class="chev" aria-hidden="true">›</span></summary>
+    <div class="body"><pre>${text.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</pre><div class="row"><button type="button">Mesajı kopyala</button><span class="tip">Awin'de "${brand(name)}" diye ara</span></div></div>`;
+    const cb=d.querySelector("input"),pr=d.querySelector("pre");
+    cb.checked=!!done[id];d.classList.toggle("done",cb.checked);
+    cb.addEventListener("click",e=>e.stopPropagation());
+    cb.addEventListener("change",()=>{done[id]=cb.checked;d.classList.toggle("done",cb.checked);save();upd()});
+    d.querySelector("button").addEventListener("click",()=>{
+      const ok=()=>toast(`${name} mesajı kopyalandı`);
+      const fb=()=>{const r=document.createRange();r.selectNodeContents(pr);const s=getSelection();s.removeAllRanges();s.addRange(r);toast("Metin seçildi, Ctrl/Cmd+C ile kopyala")};
+      try{navigator.clipboard.writeText(text).then(ok,fb)}catch(e){fb()}
+    });
+    list.append(d);
+  });
+});
+save();
+function upd(){const n=Object.values(done).filter(Boolean).length;document.getElementById("count").textContent=`${n} / ${all} başvuruldu`;document.getElementById("fill").style.width=(n/all*100)+"%"}
+let tt;function toast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),1800)}
+upd();
+</script>

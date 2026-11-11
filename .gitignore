@@ -1,0 +1,11 @@
+dist/
+preview/
+data/coolblue/
+data/img/
+stories/out/
+stories/img/
+stories/deals-*.json
+*.zip
+build_v1_backup.py
+__pycache__/
+files.json

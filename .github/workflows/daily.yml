@@ -1,0 +1,65 @@
+name: Nookaro daily
+
+on:
+  schedule:
+    - cron: "15 5 * * *"   # 06:15 UTC = 07:15 Amsterdam (winter), 08:15 (summer)
+  workflow_dispatch:
+    inputs:
+      publish_instagram:
+        description: "Publish Stories to Instagram"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      HAS_IG: ${{ secrets.IG_TOKEN != '' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Feed, deals, site, Stories
+        env:
+          AWIN_FEED_URL: ${{ secrets.AWIN_FEED_URL }}
+        run: python pipeline/daily.py
+
+      - name: Deploy to Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+
+      - name: Publish Instagram Stories
+        if: ${{ (github.event_name == 'schedule' || inputs.publish_instagram) && env.HAS_IG == 'true' }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+        run: |
+          sleep 30
+          python pipeline/publish_ig.py
+
+      - name: Save price history and deals
+        run: |
+          git config user.name "nookaro-bot"
+          git config user.email "deals@nookaro.com"
+          git add data/history data/deals.json
+          git commit -m "Daily deals $(date -u +%F)" || echo "nothing to commit"
+          git push
