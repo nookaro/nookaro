@@ -10,3 +10,4 @@ build_v1_backup.py
 __pycache__/
 files.json
 nookaro-site/
+social/out/
