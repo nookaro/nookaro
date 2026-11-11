@@ -7,9 +7,10 @@ Output:
 """
 import datetime as dt, gzip, io, json, os, pathlib, shutil, subprocess, sys, urllib.request
 import pandas as pd
+from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TODAY = dt.datetime.now(dt.timezone(dt.timedelta(hours=1))).date().isoformat()  # Amsterdam winter time is fine for a date
+TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY", "6"))
 KEEP_DAYS = 120
 

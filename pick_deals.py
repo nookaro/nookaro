@@ -5,6 +5,7 @@ python3 pick_deals.py data/coolblue/2026-11-11.csv.gz [--n 24] [--stories 6]
 -> data/img/<slug>.jpg     (product photos, from Coolblue's image CDN)
 -> stories/deals-<date>.json (top N for Instagram Stories)
 """
+from zoneinfo import ZoneInfo
 import argparse, datetime as dt, json, pathlib, re, subprocess
 import pandas as pd
 
@@ -66,7 +67,7 @@ def main():
             "condition": COND[r.condition], "image": f"{slug}.jpg" if img.exists() and img.stat().st_size > 1000 else None,
             "link": f"{r.aw_deep_link}&clickref=web", "story_link": f"{r.aw_deep_link}&clickref=ig-story",
         })
-    out = {"date": date, "checked": dt.datetime.now().strftime("%H:%M"), "deals": deals}
+    out = {"date": date, "checked": dt.datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("%H:%M"), "deals": deals}
     (ROOT / "data" / "deals.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
 
     badge = {"undamaged": "Tweedekans · onbeschadigd", "like_new": "Tweedekans · als nieuw"}
