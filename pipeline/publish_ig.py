@@ -30,14 +30,14 @@ def call(method, path, **params):
         raise SystemExit(f"Instagram API error {e.code} on {path}: {body}")
 
 
-def wait_ready(container, tries=20):
+def wait_ready(container, tries=20, pause=6):
     for _ in range(tries):
         st = call("GET", container, fields="status_code").get("status_code")
         if st == "FINISHED":
             return
         if st in ("ERROR", "EXPIRED"):
             raise SystemExit(f"container {container} status {st}")
-        time.sleep(6)
+        time.sleep(pause)
     raise SystemExit(f"container {container} not ready in time")
 
 
@@ -53,6 +53,22 @@ def main():
         pid = call("POST", f"{user}/media_publish", creation_id=c)["id"]
         print(f"published deal {s['no']}: {s['name']} -> {pid}", flush=True)
         time.sleep(5)
+
+    publish_reel(date, user)
+
+
+def publish_reel(date, user):
+    if os.environ.get("PUBLISH_REEL", "1") != "1":
+        return
+    folder = ROOT / "dist" / "reels" / date
+    if not (folder / "reel.mp4").exists():
+        print("no reel for", date); return
+    caption = (folder / "caption.txt").read_text(encoding="utf-8")
+    c = call("POST", f"{user}/media", media_type="REELS", video_url=f"{SITE}/reels/{date}/reel.mp4",
+             cover_url=f"{SITE}/reels/{date}/cover.jpg", caption=caption, share_to_feed="true")["id"]
+    wait_ready(c, tries=30, pause=10)
+    pid = call("POST", f"{user}/media_publish", creation_id=c)["id"]
+    print(f"published reel -> {pid}", flush=True)
 
 
 if __name__ == "__main__":

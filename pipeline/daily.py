@@ -68,6 +68,11 @@ def render_stories():
     print(f"stories: {len(files)} -> {out}")
 
 
+def render_reel():
+    out = ROOT / "dist" / "reels" / TODAY
+    sh(sys.executable, "social/make_daily_reel.py", "data/deals.json", str(out.relative_to(ROOT)))
+
+
 def write_kit(manifest):
     """Private helper page: today's Story images with the link and sticker text to paste in Meta Business Suite."""
     rows = ""
@@ -98,6 +103,7 @@ def main():
     sh(sys.executable, "pick_deals.py", str(feed.relative_to(ROOT)))
     sh(sys.executable, "build.py", "prod")
     render_stories()
+    render_reel()
     # raw feeds are large; keep only today's locally (history keeps the prices)
     for f in (ROOT / "data" / "coolblue").glob("*.csv.gz"):
         if f.name != feed.name:
