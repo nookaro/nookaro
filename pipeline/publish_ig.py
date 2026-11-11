@@ -9,7 +9,11 @@ Images must already be live at SITE/stories/<date>/<file>.
 import json, os, pathlib, sys, time, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-API = "https://graph.instagram.com/" + os.environ.get("IG_API_VERSION", "v23.0")
+_TOKEN = os.environ.get("IG_TOKEN", "")
+# Instagram-login tokens (IG...) use graph.instagram.com; Facebook/system-user tokens (EAA...) use graph.facebook.com
+_HOST = "graph.facebook.com" if _TOKEN.startswith("EA") else "graph.instagram.com"
+API = f"https://{_HOST}/" + os.environ.get("IG_API_VERSION", "v23.0")
+MAX_STORIES = int(os.environ.get("MAX_STORIES") or "6")
 SITE = os.environ.get("SITE", "https://nookaro.com")
 
 
@@ -41,8 +45,8 @@ def main():
     date = sys.argv[1] if len(sys.argv) > 1 else sorted((ROOT / "dist" / "stories").iterdir())[-1].name
     man = json.loads((ROOT / "dist" / "stories" / date / "stories.json").read_text())
     user = os.environ["IG_USER_ID"]
-    # publish in reverse so Deal 1 is the newest... Instagram shows Stories oldest-first, so publish 1 first.
-    for s in man["stories"]:
+    # Instagram shows Stories oldest-first, so Deal 1 is published first.
+    for s in man["stories"][:MAX_STORIES]:
         url = f"{SITE}/stories/{date}/{s['file']}"
         c = call("POST", f"{user}/media", image_url=url, media_type="STORIES")["id"]
         wait_ready(c)
