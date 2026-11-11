@@ -1,0 +1,28 @@
+name: Voice-over (Google TTS)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Generate voice-over candidates
+        env:
+          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+        run: python social/voiceover/make_voice.py
+      - name: Save to repo
+        run: |
+          git config user.name "nookaro-bot"
+          git config user.email "deals@nookaro.com"
+          git add social/voiceover/out
+          git commit -m "Voice-over candidates" || echo "nothing to commit"
+          git push
