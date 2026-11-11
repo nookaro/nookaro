@@ -103,6 +103,60 @@ def page(d, final=False):
 <div class="adv"><span>#adv · affiliate link · nookaro.com</span></div>
 </body></html>"""
 
+GRID_CSS = """
+.gh{position:absolute;top:330px;left:0;right:0;text-align:center;color:#fff}
+.gh b{font-size:60px;font-weight:900;letter-spacing:-1.5px}
+.gh span{display:inline-block;margin-left:18px;font-size:30px;font-weight:800;background:rgba(255,255,255,.18);padding:8px 20px;border-radius:999px;vertical-align:8px}
+.grid{position:absolute;top:440px;left:60px;right:60px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.gc{background:#fff;border-radius:32px;height:338px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.gc .ph{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 60px 0}
+.gc .ph img{max-width:100%;max-height:100%;object-fit:contain}
+.gc .no{position:absolute;left:14px;top:14px;width:64px;height:64px;border-radius:50%;background:#131925;color:#fff;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.gc .pc{position:absolute;right:12px;top:14px;background:var(--pctbg,#ff5543);color:#fff;font-size:32px;font-weight:900;padding:8px 14px;border-radius:14px;transform:rotate(4deg)}
+.gc .tx{padding:8px 20px 16px}
+.gc .nm{font-size:27px;font-weight:800;line-height:1.12;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gc .pr{display:flex;align-items:baseline;gap:12px;margin-top:4px}
+.gc .pr b{font-size:46px;font-weight:900;letter-spacing:-1.5px}
+.gc .pr s{font-size:26px;font-weight:700;color:#8a93a3;text-decoration-color:#ff5543;text-decoration-thickness:3px}
+.gnote{position:absolute;top:1535px;left:0;right:0;text-align:center;color:#fff;font-size:26px;font-weight:700;opacity:.85}
+.gcta{position:absolute;top:1585px;left:0;right:0;text-align:center;color:#fff;font-size:42px;font-weight:900}
+.gcta i{font-style:normal;color:var(--accent)}
+.gurl{position:absolute;top:1648px;left:50%;transform:translateX(-50%);background:#fff;color:var(--bg2);font-size:36px;font-weight:900;padding:14px 34px;border-radius:999px;white-space:nowrap}
+"""
+
+def page_grid(deals, story_no, total, url, note=""):
+    s = STORES[deals[0].get("store", "other")]
+    cards = ""
+    for d in deals:
+        pct = round((1 - d["price"] / d["old_price"]) * 100)
+        img = ""
+        if d.get("image") and pathlib.Path(d["image"]).exists():
+            img = f'<img src="data:image/jpeg;base64,{base64.b64encode(pathlib.Path(d["image"]).read_bytes()).decode()}">'
+        cards += (f'<div class="gc"><div class="ph">{img}</div><div class="no">{d["deal_no"]}</div><div class="pc">-{pct}%</div>'
+                  f'<div class="tx"><div class="nm">{html.escape(d["name"])}</div>'
+                  f'<div class="pr"><b>€{euro(d["price"])}</b><s>€{euro(d["old_price"])}</s></div></div></div>')
+    return f"""<html><head><meta charset="utf-8"><style>{FONTS}:root{{--bg1:{s['bg1']};--bg2:{s['bg2']};--chip:{s['chip']};--chipInk:{s['chipInk']};--accent:{s['accent']};--pctbg:{s.get('pct','#ff5543')}}}{CSS}{GRID_CSS}</style></head>
+<body><div class="dots"></div>
+<div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}</div></div>
+<div class="gh"><b>Deals van vandaag</b><span>{story_no}/{total}</span></div>
+<div class="grid">{cards}</div>
+<div class="gnote">{html.escape(note)}</div>
+<div class="gcta"><i>&#8595;</i> Tik op de link <i>&#8595;</i></div>
+<div class="gurl">{html.escape(url)}</div>
+<div class="adv"><span>#adv · affiliate links</span></div>
+</body></html>"""
+
+def render_grids(groups, out, site="nookaro.com/nl", note="", fmt="jpeg"):
+    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True); files = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
+        for k, g in enumerate(groups, 1):
+            pg.set_content(page_grid(g, k, len(groups), f"{site}/s/{k}", note)); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(150)
+            f = out / f"story-{k:02d}.{'jpg' if fmt == 'jpeg' else 'png'}"
+            pg.screenshot(path=str(f), type=fmt, **({"quality": 90} if fmt == "jpeg" else {})); files.append(f)
+        b.close()
+    return files
+
 def render(deals, out, final=False, fmt="png"):
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:

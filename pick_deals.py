@@ -37,7 +37,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("feed")
     ap.add_argument("--n", type=int, default=24)
-    ap.add_argument("--stories", type=int, default=6)
+    ap.add_argument("--stories", type=int, default=24)
     a = ap.parse_args()
     date = re.search(r"(\d{4}-\d{2}-\d{2})", a.feed).group(1)
     df = pd.read_csv(a.feed, low_memory=False)
@@ -74,7 +74,7 @@ def main():
     stories = [dict(store="coolblue", slug=f"coolblue-{d['slug']}", brand=d["brand"], name=d["name"], price=d["price"],
                     old_price=d["was"], old_label="Nieuwprijs", badge=badge[d["condition"]],
                     image=str(imgdir / d["image"]) if d["image"] else None, link=d["story_link"])
-               for d in deals[:a.stories]]
+               for d in deals]
     (ROOT / "stories" / f"deals-{date}.json").write_text(json.dumps(stories, indent=1, ensure_ascii=False))
     print(f"{len(deals)} site deals, {len(stories)} story deals for {date}")
 

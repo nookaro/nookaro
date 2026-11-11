@@ -275,6 +275,47 @@ def thumb(here, d, cls="thumb"):
     return f'<div class="{cls}{" photo" if d.get("image") else ""}">{num}{inner}</div>'
 
 
+PER_STORY = 6
+STORY_LBL = {"nl": "Story {k}", "en": "Story {k}", "fr": "Story {k}", "de": "Story {k}"}
+STORY_H = {"nl": "Story {k}: deals {a}-{b}", "en": "Story {k}: deals {a}-{b}", "fr": "Story {k} : bons plans {a}-{b}", "de": "Story {k}: Deals {a}-{b}"}
+
+
+def story_groups(L):
+    d = deals_for(L)
+    return [d[i:i + PER_STORY] for i in range(0, len(d), PER_STORY) if len(d[i:i + PER_STORY]) == PER_STORY]
+
+
+def story_nav(here, L, cur=0):
+    lang, base = L["lang"], L["base"]
+    gs = story_groups(L)
+    if not gs:
+        return ""
+    items = [f'<a href="{link(here, base)}"{" aria-current=page" if cur == 0 else ""}>{CAT_NAME[lang]["all"]}</a>']
+    items += [f'<a href="{link(here, base + "/s/" + str(k))}"{" aria-current=page" if cur == k else ""}>{STORY_LBL[lang].format(k=k)}</a>' for k in range(1, len(gs) + 1)]
+    return f'<nav class="stories" aria-label="Stories"><div class="wrap">{"".join(items)}</div></nav>'
+
+
+def build_story(L, k, group):
+    lang, t, base = L["lang"], T[L["lang"]], L["base"]
+    here = f"{base}/s/{k}"
+    cname = COUNTRY_NAME[L["country"]][lang]
+    h = STORY_H[lang].format(k=k, a=group[0]["id"], b=group[-1]["id"])
+    cards = []
+    for i, d in enumerate(group):
+        name, col = STORES[d["store"]]
+        cards.append(
+            f'<a class="deal" style="--s:var({col});--i:{i}" href="{esc(d["story_link"])}" rel="sponsored nofollow noopener" target="_blank">'
+            f'{thumb(here, d)}<div class="meta"><span class="store">{t["cond_" + d["condition"]]} · {t["at"].format(s=name)}</span>'
+            f'<h2>{esc(d["name"])}</h2><div class="row"><span class="was">{money(d["was"], lang)}</span>'
+            f'<span class="now">{money(now_price(d), lang)}</span><span class="off">-{d["off"]}%</span></div>'
+            f'<span class="go">{t["view_at"].format(s=name)} →</span></div></a>')
+    body = (header(here, L) + story_nav(here, L, k) +
+            f'<main class="wrap"><div class="head"><h1>{h}</h1><p class="date">{cname} · {DATE[lang]}</p></div>'
+            f'<div class="list" id="list">{"".join(cards)}</div>'
+            f'<p class="notice">{t["tk_note"].format(d=DATE_SHORT, t=CHECKED)}</p>{join(t)}</main>' + footer(here, L))
+    write(page_path(base, "s", str(k)), head(f"{h} · Nookaro {cname}", t["meta"].format(c=cname), here, L["hl"], f"{SITE}/{here}/") + body + tail())
+
+
 def build_country(L):
     lang, t, here = L["lang"], T[L["lang"]], L["base"]
     cname = COUNTRY_NAME[L["country"]][lang]
@@ -301,7 +342,7 @@ def build_country(L):
         catnav = f'<nav class="cats" aria-label="{CAT_NAME[lang]["all"]}"><div class="wrap">{cats}</div></nav>'
     else:
         top, catnav = f'<p class="notice">{t["none"]}</p>', ""
-    body = (header(here, L) + catnav +
+    body = (header(here, L) + story_nav(here, L) + catnav +
             f'<main class="wrap"><div class="head"><h1>{t["title"]}</h1><p class="date">{cname} · {DATE[lang]} · <span id="count">{t["deals_n"].format(n=len(deals))}</span></p></div>'
             f'{top}{join(t)}</main>' + footer(here, L))
     script = ('<script>(function(){var bs=document.querySelectorAll(".cats button"),cs=document.querySelectorAll(".deal"),c=document.getElementById("count"),f='
@@ -415,6 +456,8 @@ if __name__ == "__main__":
         build_info(L)
         for d in deals_for(L):
             build_deal(L, d)
+        for k, g in enumerate(story_groups(L), 1):
+            build_story(L, k, g)
     build_root()
     if MODE == "prod":
         build_404()

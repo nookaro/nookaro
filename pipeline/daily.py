@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
-STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY", "6"))
+STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY", "4"))
+PER_STORY = 6
 KEEP_DAYS = 120
 
 
@@ -52,14 +53,16 @@ def update_history(df):
 def render_stories():
     sys.path.insert(0, str(ROOT / "stories"))
     import render_story
-    deals = json.loads((ROOT / "stories" / f"deals-{TODAY}.json").read_text())[:STORIES_PER_DAY]
+    deals = json.loads((ROOT / "stories" / f"deals-{TODAY}.json").read_text())
     for i, d in enumerate(deals, 1):
         d["deal_no"] = i
-        d["slug"] = f"{i:02d}"
+    groups = [deals[i:i + PER_STORY] for i in range(0, len(deals), PER_STORY)]
+    groups = [g for g in groups if len(g) == PER_STORY][:STORIES_PER_DAY]
     out = ROOT / "dist" / "stories" / TODAY
-    files = render_story.render(deals, out, final=True, fmt="jpeg")
-    manifest = [{"no": d["deal_no"], "file": f.name, "name": d["name"], "price": d["price"], "was": d["old_price"],
-                 "link": d["link"]} for d, f in zip(deals, files)]
+    files = render_story.render_grids(groups, out, note="Tweedekans · onbeschadigd of als nieuw · korting t.o.v. nieuwprijs")
+    manifest = [{"no": k, "file": f.name, "link": f"https://nookaro.com/nl/s/{k}/",
+                 "name": f"deals {g[0]['deal_no']}-{g[-1]['deal_no']}", "deals": [d["name"] for d in g]}
+                for k, (g, f) in enumerate(zip(groups, files), 1)]
     (out / "stories.json").write_text(json.dumps({"date": TODAY, "stories": manifest}, indent=1, ensure_ascii=False))
     print(f"stories: {len(files)} -> {out}")
 

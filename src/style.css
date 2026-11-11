@@ -177,3 +177,9 @@ footer nav a{color:var(--fg);font-weight:600}
 @keyframes float{0%,100%{transform:rotateX(14deg) rotateY(-24deg) translateY(0)}50%{transform:rotateX(8deg) rotateY(-10deg) translateY(-12px)}}
 @keyframes shadow{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.85);opacity:.7}}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+.stories{background:var(--surface);border-bottom:1px solid var(--line)}
+.stories .wrap{display:flex;gap:8px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
+.stories a{flex:none;font:700 13px var(--body);padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:var(--fg);text-decoration:none}
+.stories a[aria-current]{background:var(--brand);border-color:var(--brand);color:#fff}
+.deal .go{display:inline-block;margin-top:6px;font:800 13px var(--body);color:#fff;background:var(--good);padding:7px 12px;border-radius:999px}
