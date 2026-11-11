@@ -106,7 +106,7 @@ def screen_html(kind, taps, pw):
                 '<div class="row"><span style="color:#0a6fd1">Coolblue</span><span style="color:#e47911">Amazon.nl</span><span style="color:#0000a4">bol</span></div></div>')
 
 SCENES = [
-    ("story", "1", "Bekijk de deals in onze Story", "Elke dag 4 Stories met 6 deals"),
+    ("story", "1", "Bekijk de deals in onze Story", "Elke dag nieuwe deals, elk met een nummer"),
     ("storytap", "2", "Tik op de link in de Story", "Geen sticker? Gebruik de link in onze bio"),
     ("site", "3", "Kies je deal", "Dezelfde nummers als in de Story"),
     ("store", "4", "Bestel bij de winkel zelf", "Zelfde prijs, geen extra kosten"),
