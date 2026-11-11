@@ -7,7 +7,7 @@ OUT = ROOT / "social" / "out"; OUT.mkdir(parents=True, exist_ok=True)
 SCR = OUT / "screens"; SCR.mkdir(exist_ok=True)
 FONTS = ROOT / "stories" / "fonts"
 DIST = ROOT / "dist"
-STORY = sorted((DIST / "stories").iterdir())[-1] / "story-01.jpg"
+STORY = sorted(d for d in (DIST / "stories").iterdir() if d.is_dir())[-1] / "story-01.jpg"
 
 def b64(p): return base64.b64encode(pathlib.Path(p).read_bytes()).decode()
 FONT_CSS = "".join(f"@font-face{{font-family:Nk;src:url(data:font/otf;base64,{b64(FONTS/f'InterDisplay-{n}.otf')});font-weight:{w}}}"
@@ -23,7 +23,7 @@ def capture_screens():
         pg.route("**/fonts.googleapis.com/**", lambda r: r.abort())
         pg.route("**/fonts.gstatic.com/**", lambda r: r.abort())
         # site list
-        pg.goto((DIST / "nl" / "index.html").as_uri()); pg.wait_for_timeout(400)
+        pg.goto((DIST / "nl" / "s" / "1" / "index.html").as_uri()); pg.wait_for_timeout(400)
         pg.add_style_tag(content=".deal,.deal *{animation:none!important;opacity:1!important;transform:none!important}")
         bb = pg.locator(".deal").first.bounding_box(); taps["site"] = (bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2, bb)
         pg.screenshot(path=str(SCR / "site.png"))
@@ -84,6 +84,9 @@ def screen_html(kind, taps, pw):
     k = pw / 390  # css px of phone screen width per site css px (approx, ignoring bezel padding)
     inner = pw * (1 - 0.07)
     s = inner / 390
+    if kind == "storytap":
+        return (f'<img class="full" style="object-fit:contain;background:#06327a" src="data:image/jpeg;base64,{b64(STORY)}">'
+                f'<div class="tap" style="left:50%;top:80.9%"></div>')
     if kind == "story":
         return f'<img class="full" style="object-fit:contain;background:#06327a" src="data:image/jpeg;base64,{b64(STORY)}">'
     if kind == "profile":
@@ -103,11 +106,10 @@ def screen_html(kind, taps, pw):
                 '<div class="row"><span style="color:#0a6fd1">Coolblue</span><span style="color:#e47911">Amazon.nl</span><span style="color:#0000a4">bol</span></div></div>')
 
 SCENES = [
-    ("story", "1", "Zie een deal in onze Story", "Elke deal heeft een nummer"),
-    ("profile", "2", "Tik op de link in onze bio", "nookaro.com/nl"),
-    ("site", "3", "Zoek het dealnummer", "Alle deals van vandaag, met foto en prijs"),
-    ("deal", "4", "Tik op ‘Bekijk bij Coolblue’", "Of Amazon, bol…"),
-    ("store", "5", "Je bestelt bij de winkel zelf", "Zelfde prijs, geen extra kosten"),
+    ("story", "1", "Bekijk de deals in onze Story", "Elke dag 4 Stories met 6 deals"),
+    ("storytap", "2", "Tik op de link in de Story", "Geen sticker? Gebruik de link in onze bio"),
+    ("site", "3", "Kies je deal", "Dezelfde nummers als in de Story"),
+    ("store", "4", "Bestel bij de winkel zelf", "Zelfde prijs, geen extra kosten"),
     ("end", "", "Mis geen enkele deal", "Volg @nookaro.deals"),
 ]
 
