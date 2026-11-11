@@ -461,7 +461,7 @@ if __name__ == "__main__":
     build_root()
     if MODE == "prod":
         build_404()
-        write(os.path.join(OUT, "robots.txt"), "User-agent: *\nAllow: /\nSitemap: https://nookaro.com/sitemap.xml\n")
+        write(os.path.join(OUT, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /stories/\nSitemap: https://nookaro.com/sitemap.xml\n")
         urls = ["/", "/about/"] + [f"/{L['base']}/{s}" for L in LOCALES for s in ["", "info/"] + [f"deal/{d['id']}/" for d in deals_for(L)]]
         write(os.path.join(OUT, "sitemap.xml"), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
               + "".join(f"<url><loc>{SITE}{u}</loc></url>" for u in urls) + "</urlset>")

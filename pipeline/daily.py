@@ -64,7 +64,32 @@ def render_stories():
                  "name": f"deals {g[0]['deal_no']}-{g[-1]['deal_no']}", "deals": [d["name"] for d in g]}
                 for k, (g, f) in enumerate(zip(groups, files), 1)]
     (out / "stories.json").write_text(json.dumps({"date": TODAY, "stories": manifest}, indent=1, ensure_ascii=False))
+    write_kit(manifest)
     print(f"stories: {len(files)} -> {out}")
+
+
+def write_kit(manifest):
+    """Private helper page: today's Story images with the link and sticker text to paste in Meta Business Suite."""
+    rows = ""
+    for m in manifest:
+        a, b = m["name"].replace("deals ", "").split("-")
+        rows += (f'<section><img src="/stories/{TODAY}/{m["file"]}" alt="Story {m["no"]}"><div><h2>Story {m["no"]}</h2>'
+                 f'<a class="b" href="/stories/{TODAY}/{m["file"]}" download="nookaro-{TODAY}-story-{m["no"]}.jpg">Görseli indir</a>'
+                 f'<label>Link</label><div class="c"><code>{m["link"]}</code><button data-c="{m["link"]}">Kopyala</button></div>'
+                 f'<label>Sticker yazısı</label><div class="c"><code>Bekijk deals {a}-{b}</code><button data-c="Bekijk deals {a}-{b}">Kopyala</button></div></div></section>')
+    html = f"""<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Nookaro Story kit</title>
+<style>body{{font:15px/1.5 system-ui,sans-serif;margin:0;padding:20px 16px 60px;background:#f5f7fb;color:#131925}}main{{max-width:760px;margin:0 auto}}
+h1{{font-size:24px;margin:0 0 4px}}p{{margin:0 0 18px;color:#5b6475}}section{{display:flex;gap:18px;background:#fff;border:1px solid #e4e8f0;border-radius:14px;padding:16px;margin-bottom:14px;flex-wrap:wrap}}
+img{{width:150px;border-radius:10px;flex:none}}section>div{{flex:1;min-width:240px}}h2{{margin:0 0 10px;font-size:18px}}label{{display:block;font-weight:700;font-size:12px;color:#5b6475;margin-top:12px;text-transform:uppercase;letter-spacing:.04em}}
+.c{{display:flex;gap:8px;align-items:center;flex-wrap:wrap}}code{{background:#eff2f8;padding:6px 10px;border-radius:8px;word-break:break-all}}
+button,.b{{font:700 13px system-ui;border:0;border-radius:999px;padding:8px 14px;background:#131925;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}}.b{{background:#ff5543}}
+ol{{margin:0 0 18px;padding-left:20px}}</style></head><body><main>
+<h1>Story kit · {TODAY}</h1><p>Bugünün 4 Story'si. Link sticker'lı paylaşmak için:</p>
+<ol><li>Görseli indir.</li><li>business.facebook.com → Create story → görseli yükle.</li><li>Edit → More stickers → Link: linki ve sticker yazısını yapıştır, sticker'ı alttaki beyaz adres kutusunun üstüne sürükle.</li><li>Apply → Share.</li></ol>
+{rows}</main><script>document.querySelectorAll("button[data-c]").forEach(b=>b.addEventListener("click",()=>{{const t=b.dataset.c;
+(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{{b.textContent="Kopyalandı ✓";setTimeout(()=>b.textContent="Kopyala",1500)}},()=>{{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r)}})}}))</script></body></html>"""
+    (ROOT / "dist" / "stories" / "index.html").write_text(html, encoding="utf-8")
 
 
 def main():
