@@ -1,6 +1,6 @@
 {
- "date": "2026-11-11",
- "checked": "23:53",
+ "date": "2026-11-12",
+ "checked": "08:39",
  "deals": [
   {
    "id": 1,
@@ -260,22 +260,6 @@
   },
   {
    "id": 17,
-   "slug": "philips-65-pus7000-4k-2025",
-   "store": "coolblue",
-   "country": "nl",
-   "cat": "tech",
-   "name": "Philips 65'' PUS7000 4K (2025)",
-   "brand": "Philips",
-   "price": 329.0,
-   "was": 505.0,
-   "off": 35,
-   "condition": "undamaged",
-   "image": "philips-65-pus7000-4k-2025.jpg",
-   "link": "https://www.awin1.com/pclick.php?p=46271916909&a=3151683&m=85161&clickref=web",
-   "story_link": "https://www.awin1.com/pclick.php?p=46271916909&a=3151683&m=85161&clickref=ig-story"
-  },
-  {
-   "id": 18,
    "slug": "philips-aquatrio-series-7000-xw7264-11",
    "store": "coolblue",
    "country": "nl",
@@ -291,7 +275,7 @@
    "story_link": "https://www.awin1.com/pclick.php?p=45990156339&a=3151683&m=85161&clickref=ig-story"
   },
   {
-   "id": 19,
+   "id": 18,
    "slug": "samsung-50-crystal-uhd-u8070f-4k-2025",
    "store": "coolblue",
    "country": "nl",
@@ -307,7 +291,7 @@
    "story_link": "https://www.awin1.com/pclick.php?p=46286973410&a=3151683&m=85161&clickref=ig-story"
   },
   {
-   "id": 20,
+   "id": 19,
    "slug": "roborock-saros-10-black",
    "store": "coolblue",
    "country": "nl",
@@ -323,7 +307,7 @@
    "story_link": "https://www.awin1.com/pclick.php?p=45377228559&a=3151683&m=85161&clickref=ig-story"
   },
   {
-   "id": 21,
+   "id": 20,
    "slug": "jura-c9-piano-white-ea",
    "store": "coolblue",
    "country": "nl",
@@ -339,23 +323,7 @@
    "story_link": "https://www.awin1.com/pclick.php?p=46638164466&a=3151683&m=85161&clickref=ig-story"
   },
   {
-   "id": 22,
-   "slug": "oura-ring-4-maat-14-goud",
-   "store": "coolblue",
-   "country": "nl",
-   "cat": "tech",
-   "name": "Oura Ring 4 Maat 14 Goud",
-   "brand": "Oura",
-   "price": 202.0,
-   "was": 319.0,
-   "off": 37,
-   "condition": "undamaged",
-   "image": "oura-ring-4-maat-14-goud.jpg",
-   "link": "https://www.awin1.com/pclick.php?p=45909180831&a=3151683&m=85161&clickref=web",
-   "story_link": "https://www.awin1.com/pclick.php?p=45909180831&a=3151683&m=85161&clickref=ig-story"
-  },
-  {
-   "id": 23,
+   "id": 21,
    "slug": "turtle-beach-velocity-one-flightdeck",
    "store": "coolblue",
    "country": "nl",
@@ -371,7 +339,7 @@
    "story_link": "https://www.awin1.com/pclick.php?p=45911399946&a=3151683&m=85161&clickref=ig-story"
   },
   {
-   "id": 24,
+   "id": 22,
    "slug": "sigma-35mm-f-1-4-dg-dn-art-sony-e-mount",
    "store": "coolblue",
    "country": "nl",
@@ -385,6 +353,38 @@
    "image": "sigma-35mm-f-1-4-dg-dn-art-sony-e-mount.jpg",
    "link": "https://www.awin1.com/pclick.php?p=45279576438&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=45279576438&a=3151683&m=85161&clickref=ig-story"
+  },
+  {
+   "id": 23,
+   "slug": "denon-home-600-zilver",
+   "store": "coolblue",
+   "country": "nl",
+   "cat": "tech",
+   "name": "Denon Home 600 Zilver",
+   "brand": "Denon",
+   "price": 504.0,
+   "was": 699.0,
+   "off": 28,
+   "condition": "undamaged",
+   "image": "denon-home-600-zilver.jpg",
+   "link": "https://www.awin1.com/pclick.php?p=46052240140&a=3151683&m=85161&clickref=web",
+   "story_link": "https://www.awin1.com/pclick.php?p=46052240140&a=3151683&m=85161&clickref=ig-story"
+  },
+  {
+   "id": 24,
+   "slug": "aeg-to84ib0ffb",
+   "store": "coolblue",
+   "country": "nl",
+   "cat": "tech",
+   "name": "AEG TO84IB0FFB",
+   "brand": "AEG",
+   "price": 727.0,
+   "was": 969.0,
+   "off": 25,
+   "condition": "undamaged",
+   "image": "aeg-to84ib0ffb.jpg",
+   "link": "https://www.awin1.com/pclick.php?p=46558691669&a=3151683&m=85161&clickref=web",
+   "story_link": "https://www.awin1.com/pclick.php?p=46558691669&a=3151683&m=85161&clickref=ig-story"
   }
  ]
 }
