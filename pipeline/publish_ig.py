@@ -42,7 +42,7 @@ def wait_ready(container, tries=20, pause=6):
 
 
 def main():
-    date = sys.argv[1] if len(sys.argv) > 1 else sorted((ROOT / "dist" / "stories").iterdir())[-1].name
+    date = sys.argv[1] if len(sys.argv) > 1 else sorted(p for p in (ROOT / "dist" / "stories").iterdir() if p.is_dir())[-1].name
     man = json.loads((ROOT / "dist" / "stories" / date / "stories.json").read_text())
     user = os.environ["IG_USER_ID"]
     # Instagram shows Stories oldest-first, so Deal 1 is published first.
