@@ -11,7 +11,8 @@ from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
-STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY", "4"))
+STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY", "6"))
+SITE_ONLY = os.environ.get("SITE_ONLY") == "1"   # rebuild site/Stories from data/deals.json, keep deal numbers
 PER_STORY = 6
 KEEP_DAYS = 120
 
@@ -90,7 +91,7 @@ img{{width:150px;border-radius:10px;flex:none}}section>div{{flex:1;min-width:240
 .c{{display:flex;gap:8px;align-items:center;flex-wrap:wrap}}code{{background:#eff2f8;padding:6px 10px;border-radius:8px;word-break:break-all}}
 button,.b{{font:700 13px system-ui;border:0;border-radius:999px;padding:8px 14px;background:#131925;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}}.b{{background:#ff5543}}
 ol{{margin:0 0 18px;padding-left:20px}}</style></head><body><main>
-<h1>Story kit · {TODAY}</h1><p>Bugünün 4 Story'si. Link sticker'lı paylaşmak için:</p>
+<h1>Story kit · {TODAY}</h1><p>Bugünün {len(manifest)} Story'si (en güçlü deal'ler önce). Tüm deal'ler: nookaro.com/nl. Link sticker'lı paylaşmak için:</p>
 <ol><li>Görseli indir.</li><li>business.facebook.com → Create story → görseli yükle.</li><li>Edit → More stickers → Link: linki ve sticker yazısını yapıştır, sticker'ı alttaki beyaz adres kutusunun üstüne sürükle.</li><li>Apply → Share.</li></ol>
 {rows}</main><script>document.querySelectorAll("button[data-c]").forEach(b=>b.addEventListener("click",()=>{{const t=b.dataset.c;
 (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{{b.textContent="Kopyalandı ✓";setTimeout(()=>b.textContent="Kopyala",1500)}},()=>{{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r)}})}}))</script></body></html>"""
@@ -98,6 +99,14 @@ ol{{margin:0 0 18px;padding-left:20px}}</style></head><body><main>
 
 
 def main():
+    global TODAY
+    if SITE_ONLY:
+        TODAY = json.loads((ROOT / "data" / "deals.json").read_text())["date"]
+        sh(sys.executable, "pick_deals.py", "--from-json")
+        sh(sys.executable, "build.py", "prod")
+        render_stories()
+        render_reel()
+        return
     feed, df = download_feed()
     update_history(df)
     sh(sys.executable, "pick_deals.py", str(feed.relative_to(ROOT)))

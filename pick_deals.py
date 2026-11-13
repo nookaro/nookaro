@@ -1,12 +1,13 @@
 """Pick today's deals from the Coolblue Awin feed.
 
-python3 pick_deals.py data/coolblue/2026-11-11.csv.gz [--n 24] [--stories 6]
+python3 pick_deals.py data/coolblue/<date>.csv.gz   (all qualifying deals, strongest first)
+python3 pick_deals.py --from-json                  (keep today's deals and numbers; restore images)
 -> data/deals.json         (site deals)
 -> data/img/<slug>.jpg     (product photos, from Coolblue's image CDN)
--> stories/deals-<date>.json (top N for Instagram Stories)
+-> stories/deals-<date>.json (same order; the first STORIES_PER_DAY x 6 become Stories)
 """
 from zoneinfo import ZoneInfo
-import argparse, datetime as dt, json, pathlib, re, subprocess
+import argparse, datetime as dt, json, os, pathlib, re, subprocess
 import pandas as pd
 
 ROOT = pathlib.Path(__file__).parent
@@ -33,50 +34,100 @@ def slugify(s):
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:48]
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("feed")
-    ap.add_argument("--n", type=int, default=24)
-    ap.add_argument("--stories", type=int, default=24)
-    a = ap.parse_args()
-    date = re.search(r"(\d{4}-\d{2}-\d{2})", a.feed).group(1)
-    df = pd.read_csv(a.feed, low_memory=False)
+# Popularity proxy until we have real signals (our own clicks/sales per product, sell-out speed from price history):
+# mainstream brands and product types people search for most.
+POP_BRANDS = {"apple", "samsung", "sony", "philips", "dyson", "lg", "bose", "jbl", "garmin", "dji", "nintendo", "microsoft",
+              "lenovo", "hp", "asus", "google", "oral-b", "braun", "de'longhi", "nespresso", "ninja", "roborock", "ecovacs",
+              "bosch", "aeg", "miele", "sennheiser", "sonos", "logitech", "canon", "nikon", "xiaomi", "kitchenaid", "philips hue"}
+POP_TYPES = re.compile(r"iphone|ipad|macbook|airpods|galaxy|playstation|ps5|xbox|switch|oled|qled|televisie|\btv\b|laptop|koptelefoon|"
+                       r"oordopjes|smartwatch|airfryer|robotstofzuiger|stofzuiger|espresso|koffiemachine|wasmachine|wasdroger|soundbar", re.I)
+STRONG_PCT, STRONG_SAVE = 25, 60   # always first
+MIN_PCT, MIN_PRICE = 20, 80        # normal deals
+POP_MIN_PCT, POP_MIN_PRICE = 10, 50  # popular products may have a smaller discount
+STORY_SLOTS = 6 * int(os.environ.get("STORIES_PER_DAY", "6"))
+
+
+def select(df):
     t = df[(df.data_feed_id == 95895) & df.condition.isin(COND) & (df.in_stock == 1) & df.base_price.notna()].copy()
     t = t[~t.product_name.str.contains(EXCLUDE) & ~t.merchant_category.fillna("").str.contains(EXCLUDE)]
     t["pct"] = (1 - t.search_price / t.base_price) * 100
     t["save"] = t.base_price - t.search_price
-    t = t[(t.pct >= 20) & (t.base_price >= 80)]
-    # best unit per product, ranked by a mix of % and euros saved
-    t = t.sort_values("search_price").drop_duplicates("merchant_product_id")
+    t = t.sort_values("search_price").drop_duplicates("merchant_product_id")   # best unit per product
+    pop = t.brand_name.fillna("").str.lower().isin(POP_BRANDS) | t.product_name.str.contains(POP_TYPES)
+    strong = (t.pct >= STRONG_PCT) & (t.save >= STRONG_SAVE) & (t.base_price >= MIN_PRICE)
+    normal = (t.pct >= MIN_PCT) & (t.base_price >= MIN_PRICE)
+    popular = pop & (t.pct >= POP_MIN_PCT) & (t.base_price >= POP_MIN_PRICE)
+    t = t[strong | normal | popular].copy()
+    # tier 0 = strong deals, 1 = popular products, 2 = other good deals; within a tier rank by % and euros saved
+    t["tier"] = 2
+    t.loc[pop.reindex(t.index) & ~strong.reindex(t.index), "tier"] = 1
+    t.loc[strong.reindex(t.index), "tier"] = 0
     t["score"] = t.pct * (t.save.clip(upper=600) ** 0.5)
-    t = t.sort_values("score", ascending=False).head(a.n)
+    t["key"] = t.product_name.str.replace(r"\s*\bMaat\s+\S+", "", regex=True).str.lower()   # one ring/shoe size per model
+    t = t.sort_values(["tier", "score"], ascending=[True, False]).drop_duplicates("key")
+    # Story slots: per Story of 6, the 4 strongest deals first, then 2 popular products (smaller discount is OK).
+    # Deal numbers follow this order, so Story k always shows site deals 6k-5 .. 6k.
+    strong_l = list(t[t.tier == 0].index); pop_l = list(t[t.tier == 1].index)
+    order = []
+    for _ in range(STORY_SLOTS // 6):
+        order += [strong_l.pop(0) for _ in range(4) if strong_l]
+        order += [pop_l.pop(0) for _ in range(2) if pop_l]
+    order += [i for i in t.index if i not in set(order)]
+    return t.loc[order]
 
+
+def fetch_image(slug, url):
     imgdir = ROOT / "data" / "img"; imgdir.mkdir(parents=True, exist_ok=True)
-    deals = []
-    for i, (_, r) in enumerate(t.iterrows(), 1):
-        slug = slugify(r.product_name)
-        img = imgdir / f"{slug}.jpg"
-        if not img.exists():
-            subprocess.run(["curl", "-sSL", "--max-time", "30", "-o", str(img),
-                            r.merchant_image_url.replace("2048x2048", "800x800")], check=False)
-        deals.append({
-            "id": i, "slug": slug, "store": "coolblue", "country": "nl",
-            "cat": category(r.product_name, str(r.merchant_category)),
-            "name": r.product_name, "brand": r.brand_name,
-            "price": float(r.search_price), "was": float(r.base_price), "off": int(round(r.pct)),
-            "condition": COND[r.condition], "image": f"{slug}.jpg" if img.exists() and img.stat().st_size > 1000 else None,
-            "link": f"{r.aw_deep_link}&clickref=web", "story_link": f"{r.aw_deep_link}&clickref=ig-story",
-        })
-    out = {"date": date, "checked": dt.datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("%H:%M"), "deals": deals}
-    (ROOT / "data" / "deals.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    img = imgdir / f"{slug}.jpg"
+    if url and not img.exists():
+        subprocess.run(["curl", "-sSL", "--max-time", "30", "-o", str(img), url], check=False)
+    return f"{slug}.jpg" if img.exists() and img.stat().st_size > 1000 else None
 
+
+def write_outputs(date, deals, checked):
+    out = {"date": date, "checked": checked, "deals": deals}
+    (ROOT / "data" / "deals.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    imgdir = ROOT / "data" / "img"
     badge = {"undamaged": "Tweedekans · onbeschadigd", "like_new": "Tweedekans · als nieuw"}
     stories = [dict(store="coolblue", slug=f"coolblue-{d['slug']}", brand=d["brand"], name=d["name"], price=d["price"],
                     old_price=d["was"], old_label="Nieuwprijs", badge=badge[d["condition"]],
                     image=str(imgdir / d["image"]) if d["image"] else None, link=d["story_link"])
                for d in deals]
+    (ROOT / "stories").mkdir(exist_ok=True)
     (ROOT / "stories" / f"deals-{date}.json").write_text(json.dumps(stories, indent=1, ensure_ascii=False))
-    print(f"{len(deals)} site deals, {len(stories)} story deals for {date}")
+    tiers = {k: sum(1 for d in deals if d.get("tier") == k) for k in (0, 1, 2)}
+    print(f"{len(deals)} deals for {date} (strong {tiers[0]}, popular {tiers[1]}, other {tiers[2]})")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("feed", nargs="?")
+    ap.add_argument("--from-json", action="store_true", help="re-use data/deals.json (same deals and numbers), only restore images")
+    a = ap.parse_args()
+    if a.from_json:
+        data = json.loads((ROOT / "data" / "deals.json").read_text())
+        for d in data["deals"]:
+            d["image"] = fetch_image(d["slug"], d.get("image_url"))
+        write_outputs(data["date"], data["deals"], data["checked"])
+        return
+    date = re.search(r"(\d{4}-\d{2}-\d{2})", a.feed).group(1)
+    t = select(pd.read_csv(a.feed, low_memory=False))
+    deals, seen = [], set()
+    for _, r in t.iterrows():
+        slug = slugify(r.product_name)
+        if slug in seen:
+            continue
+        seen.add(slug)
+        url = r.merchant_image_url.replace("2048x2048", "800x800") if isinstance(r.merchant_image_url, str) else None
+        deals.append({
+            "id": len(deals) + 1, "slug": slug, "store": "coolblue", "country": "nl",
+            "cat": category(r.product_name, str(r.merchant_category)),
+            "name": r.product_name, "brand": r.brand_name, "tier": int(r.tier),
+            "price": float(r.search_price), "was": float(r.base_price), "off": int(round(r.pct)),
+            "condition": COND[r.condition], "image": fetch_image(slug, url), "image_url": url,
+            "link": f"{r.aw_deep_link}&clickref=web", "story_link": f"{r.aw_deep_link}&clickref=ig-story",
+        })
+    write_outputs(date, deals, dt.datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("%H:%M"))
 
 
 if __name__ == "__main__":

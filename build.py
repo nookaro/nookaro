@@ -293,9 +293,12 @@ STORY_LBL = {"nl": "Story {k}", "en": "Story {k}", "fr": "Story {k}", "de": "Sto
 STORY_H = {"nl": "Story {k}: deals {a}-{b}", "en": "Story {k}: deals {a}-{b}", "fr": "Story {k} : bons plans {a}-{b}", "de": "Story {k}: Deals {a}-{b}"}
 
 
+STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY", "6"))
+
+
 def story_groups(L):
     d = deals_for(L)
-    return [d[i:i + PER_STORY] for i in range(0, len(d), PER_STORY) if len(d[i:i + PER_STORY]) == PER_STORY]
+    return [d[i:i + PER_STORY] for i in range(0, len(d), PER_STORY) if len(d[i:i + PER_STORY]) == PER_STORY][:STORIES_PER_DAY]
 
 
 def story_nav(here, L, cur=0):

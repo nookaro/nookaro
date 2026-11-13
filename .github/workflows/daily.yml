@@ -13,6 +13,10 @@ on:
         description: "Also publish the daily Reel"
         type: boolean
         default: true
+      refresh_deals:
+        description: "Fetch a new feed and re-pick deals (off = only rebuild the site, keep today's deal numbers)"
+        type: boolean
+        default: false
       max_stories:
         description: "How many Stories to publish (max 6)"
         default: "6"
@@ -48,6 +52,7 @@ jobs:
       - name: Feed, deals, site, Stories
         env:
           AWIN_FEED_URL: ${{ secrets.AWIN_FEED_URL }}
+          SITE_ONLY: ${{ (github.event_name == 'schedule' || inputs.refresh_deals) && '0' || '1' }}
         run: python pipeline/daily.py
 
       - name: Deploy to Cloudflare
