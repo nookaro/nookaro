@@ -29,6 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HAS_IG: ${{ secrets.IG_TOKEN != '' }}
+      # Paused 2026-11-13: Meta restricted the business portfolio; set to 'true' after review is approved
+      IG_ENABLED: "false"
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -57,7 +59,7 @@ jobs:
           command: deploy
 
       - name: Publish Instagram Stories
-        if: ${{ (github.event_name == 'schedule' || inputs.publish_instagram) && env.HAS_IG == 'true' }}
+        if: ${{ (github.event_name == 'schedule' || inputs.publish_instagram) && env.HAS_IG == 'true' && env.IG_ENABLED == 'true' }}
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
