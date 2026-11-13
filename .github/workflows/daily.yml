@@ -29,8 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HAS_IG: ${{ secrets.IG_TOKEN != '' }}
-      # Paused 2026-11-13: Meta restricted the business portfolio; set to 'true' after review is approved
-      IG_ENABLED: "false"
+      # Set to "false" to pause Instagram publishing (was paused 2026-11-13 during a Meta review)
+      IG_ENABLED: "true"
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
