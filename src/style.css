@@ -190,3 +190,4 @@ footer nav a{color:var(--fg);font-weight:600}
 .search input::placeholder{color:var(--muted)}
 .search input:focus{outline:none;border-color:var(--fg);box-shadow:0 0 0 3px var(--brand-soft)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
