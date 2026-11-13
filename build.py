@@ -218,7 +218,8 @@ def head(title, desc, here, lang, canonical, alt="", fragment=False):
     if fragment:
         return tags
     return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' + tags + '</head><body>')
+            '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+            '<meta name="85ee10525fab0db" content="d24239f3f267e4ee4bb152e8f68f2321" />' + tags + '</head><body>')
 
 
 def tail(fragment=False):
