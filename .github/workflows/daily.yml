@@ -79,6 +79,6 @@ jobs:
         run: |
           git config user.name "nookaro-bot"
           git config user.email "deals@nookaro.com"
-          git add data/history data/deals.json
+          git add data/history data/deals.json data/story_history.json
           git commit -m "Daily deals $(date -u +%F)" || echo "nothing to commit"
           git push

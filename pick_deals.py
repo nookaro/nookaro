@@ -4,7 +4,7 @@ python3 pick_deals.py data/coolblue/<date>.csv.gz   (all qualifying deals, stron
 python3 pick_deals.py --from-json                  (keep today's deals and numbers; restore images)
 -> data/deals.json         (site deals)
 -> data/img/<slug>.jpg     (product photos, from Coolblue's image CDN)
--> stories/deals-<date>.json (same order; the first STORIES_PER_DAY x 6 become Stories)
+-> stories/deals-<date>.json (same order; every full group of 6 becomes a Story, or the first STORIES_PER_DAY)
 """
 from zoneinfo import ZoneInfo
 import argparse, datetime as dt, json, os, pathlib, re, subprocess
@@ -44,7 +44,9 @@ POP_TYPES = re.compile(r"iphone|ipad|macbook|airpods|galaxy|playstation|ps5|xbox
 STRONG_PCT, STRONG_SAVE = 25, 60   # always first
 MIN_PCT, MIN_PRICE = 20, 80        # normal deals
 POP_MIN_PCT, POP_MIN_PRICE = 10, 50  # popular products may have a smaller discount
-STORY_SLOTS = 6 * int(os.environ.get("STORIES_PER_DAY", "6"))
+STORY_LIMIT = int(os.environ.get("STORIES_PER_DAY") or 0)   # 0 = no limit
+STORY_HISTORY = ROOT / "data" / "story_history.json"        # deals already shown in a Story: slug -> {date, price}
+REPEAT_DROP = 0.95   # a deal may return to Stories only if its price fell at least 5% below the price we showed
 
 
 def select(df):
@@ -65,15 +67,7 @@ def select(df):
     t["score"] = t.pct * (t.save.clip(upper=600) ** 0.5)
     t["key"] = t.product_name.str.replace(r"\s*\bMaat\s+\S+", "", regex=True).str.lower()   # one ring/shoe size per model
     t = t.sort_values(["tier", "score"], ascending=[True, False]).drop_duplicates("key")
-    # Story slots: per Story of 6, the 4 strongest deals first, then 2 popular products (smaller discount is OK).
-    # Deal numbers follow this order, so Story k always shows site deals 6k-5 .. 6k.
-    strong_l = list(t[t.tier == 0].index); pop_l = list(t[t.tier == 1].index)
-    order = []
-    for _ in range(STORY_SLOTS // 6):
-        order += [strong_l.pop(0) for _ in range(4) if strong_l]
-        order += [pop_l.pop(0) for _ in range(2) if pop_l]
-    order += [i for i in t.index if i not in set(order)]
-    return t.loc[order]
+    return t
 
 
 def fetch_image(slug, url):
@@ -84,8 +78,8 @@ def fetch_image(slug, url):
     return f"{slug}.jpg" if img.exists() and img.stat().st_size > 1000 else None
 
 
-def write_outputs(date, deals, checked):
-    out = {"date": date, "checked": checked, "deals": deals}
+def write_outputs(date, deals, checked, story_count):
+    out = {"date": date, "checked": checked, "story_count": story_count, "deals": deals}
     (ROOT / "data" / "deals.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     imgdir = ROOT / "data" / "img"
     badge = {"undamaged": "Tweedekans · onbeschadigd", "like_new": "Tweedekans · als nieuw"}
@@ -96,7 +90,7 @@ def write_outputs(date, deals, checked):
     (ROOT / "stories").mkdir(exist_ok=True)
     (ROOT / "stories" / f"deals-{date}.json").write_text(json.dumps(stories, indent=1, ensure_ascii=False))
     tiers = {k: sum(1 for d in deals if d.get("tier") == k) for k in (0, 1, 2)}
-    print(f"{len(deals)} deals for {date} (strong {tiers[0]}, popular {tiers[1]}, other {tiers[2]})")
+    print(f"{len(deals)} deals for {date} (strong {tiers[0]}, popular {tiers[1]}, other {tiers[2]}); {story_count} Stories with new deals")
 
 
 def main():
@@ -108,16 +102,37 @@ def main():
         data = json.loads((ROOT / "data" / "deals.json").read_text())
         for d in data["deals"]:
             d["image"] = fetch_image(d["slug"], d.get("image_url"))
-        write_outputs(data["date"], data["deals"], data["checked"])
+        write_outputs(data["date"], data["deals"], data["checked"], data.get("story_count", len(data["deals"]) // 6))
         return
     date = re.search(r"(\d{4}-\d{2}-\d{2})", a.feed).group(1)
     t = select(pd.read_csv(a.feed, low_memory=False))
-    deals, seen = [], set()
+    t["slug"] = t.product_name.map(slugify)
+    t = t.drop_duplicates("slug")
+    # Never repeat a deal in Stories: only products not shown before (same-day reruns keep today's picks),
+    # unless the price dropped clearly. Already-shown deals stay on the site, after the Story deals.
+    hist = json.loads(STORY_HISTORY.read_text()) if STORY_HISTORY.exists() else {}
+    def fresh(r):
+        h = hist.get(r.slug)
+        return h is None or h["date"] == date or r.search_price <= h["price"] * REPEAT_DROP
+    t["fresh"] = t.apply(fresh, axis=1)
+    f = t[t.fresh]
+    # Story slots: per Story of 6, the 4 strongest deals first, then 2 popular products (smaller discount is OK).
+    strong_l = list(f[f.tier == 0].index); pop_l = list(f[f.tier == 1].index); rest_l = list(f[f.tier == 2].index)
+    order = []
+    for _ in range(STORY_LIMIT or len(f) // 6):
+        grp = [strong_l.pop(0) for _ in range(4) if strong_l]
+        grp += [pop_l.pop(0) for _ in range(2) if pop_l]
+        while len(grp) < 6 and (strong_l or pop_l or rest_l):   # fill up when a tier runs out
+            grp.append((strong_l or pop_l or rest_l).pop(0))
+        if len(grp) < 6:
+            break
+        order += grp
+    story_count = len(order) // 6
+    order += [i for i in t.index if i not in set(order)]   # deal numbers follow this order: Story k = deals 6k-5 .. 6k
+    t = t.loc[order]
+    deals = []
     for _, r in t.iterrows():
-        slug = slugify(r.product_name)
-        if slug in seen:
-            continue
-        seen.add(slug)
+        slug = r.slug
         url = r.merchant_image_url.replace("2048x2048", "800x800") if isinstance(r.merchant_image_url, str) else None
         deals.append({
             "id": len(deals) + 1, "slug": slug, "store": "coolblue", "country": "nl",
@@ -127,7 +142,10 @@ def main():
             "condition": COND[r.condition], "image": fetch_image(slug, url), "image_url": url,
             "link": f"{r.aw_deep_link}&clickref=web", "story_link": f"{r.aw_deep_link}&clickref=ig-story",
         })
-    write_outputs(date, deals, dt.datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("%H:%M"))
+    for d in deals[:story_count * 6]:
+        hist[d["slug"]] = {"date": date, "price": d["price"]}
+    STORY_HISTORY.write_text(json.dumps(hist, indent=0, sort_keys=True))
+    write_outputs(date, deals, dt.datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("%H:%M"), story_count)
 
 
 if __name__ == "__main__":

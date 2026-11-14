@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
-STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY", "6"))
+STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY") or 0) or None   # None = no limit (every full group of 6)
 SITE_ONLY = os.environ.get("SITE_ONLY") == "1"   # rebuild site/Stories from data/deals.json, keep deal numbers
 PER_STORY = 6
 KEEP_DAYS = 120
@@ -55,6 +55,7 @@ def render_stories():
     sys.path.insert(0, str(ROOT / "stories"))
     import render_story
     deals = json.loads((ROOT / "stories" / f"deals-{TODAY}.json").read_text())
+    deals = deals[:json.loads((ROOT / "data" / "deals.json").read_text()).get("story_count", 10**6) * PER_STORY]
     for i, d in enumerate(deals, 1):
         d["deal_no"] = i
     groups = [deals[i:i + PER_STORY] for i in range(0, len(deals), PER_STORY)]
@@ -91,7 +92,7 @@ img{{width:150px;border-radius:10px;flex:none}}section>div{{flex:1;min-width:240
 .c{{display:flex;gap:8px;align-items:center;flex-wrap:wrap}}code{{background:#eff2f8;padding:6px 10px;border-radius:8px;word-break:break-all}}
 button,.b{{font:700 13px system-ui;border:0;border-radius:999px;padding:8px 14px;background:#131925;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}}.b{{background:#ff5543}}
 ol{{margin:0 0 18px;padding-left:20px}}</style></head><body><main>
-<h1>Story kit · {TODAY}</h1><p>Bugünün {len(manifest)} Story'si (en güçlü deal'ler önce). Tüm deal'ler: nookaro.com/nl. Link sticker'lı paylaşmak için:</p>
+<h1>Story kit · {TODAY}</h1><p>Bugünün {len(manifest)} Story'si. Sıra önemli: en güçlü deal'ler ilk Story'lerde. İstediğin kadarını paylaş, en baştan başla. Link sticker'lı paylaşmak için:</p>
 <ol><li>Görseli indir.</li><li>business.facebook.com → Create story → görseli yükle.</li><li>Edit → More stickers → Link: linki ve sticker yazısını yapıştır, sticker'ı alttaki beyaz adres kutusunun üstüne sürükle.</li><li>Apply → Share.</li></ol>
 {rows}</main><script>document.querySelectorAll("button[data-c]").forEach(b=>b.addEventListener("click",()=>{{const t=b.dataset.c;
 (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{{b.textContent="Kopyalandı ✓";setTimeout(()=>b.textContent="Kopyala",1500)}},()=>{{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r)}})}}))</script></body></html>"""
