@@ -128,7 +128,12 @@ def main():
             break
         order += grp
     story_count = len(order) // 6
-    order += [i for i in t.index if i not in set(order)]   # deal numbers follow this order: Story k = deals 6k-5 .. 6k
+    # Then everything else, newest first (date it first appeared in our Stories; new today = today), strongest first within a day.
+    # Deal numbers follow this order: Story k = deals 6k-5 .. 6k, and the site lists deals new -> old.
+    seen_on = {i: (date if t.at[i, "fresh"] else hist[t.at[i, "slug"]]["date"]) for i in t.index}
+    rest = [i for i in t.index if i not in set(order)]
+    rest.sort(key=lambda i: seen_on[i], reverse=True)   # stable: keeps tier/score order within a day
+    order += rest
     t = t.loc[order]
     deals = []
     for _, r in t.iterrows():

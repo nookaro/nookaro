@@ -306,8 +306,10 @@ def story_nav(here, L, cur=0):
     gs = story_groups(L)
     if not gs:
         return ""
-    items = [f'<a href="{link(here, base)}"{" aria-current=page" if cur == 0 else ""}>{CAT_NAME[lang]["all"]}</a>']
-    items += [f'<a href="{link(here, base + "/s/" + str(k))}"{" aria-current=page" if cur == k else ""}>{STORY_LBL[lang].format(k=k)}</a>' for k in range(1, len(gs) + 1)]
+    if cur == 0:   # main page: no Story chips, the full list is enough
+        return ""
+    # Story pages (opened from an Instagram Story link) only get a way back to all deals
+    items = [f'<a href="{link(here, base)}">← {CAT_NAME[lang]["all"]}</a>', f'<a aria-current=page>{STORY_LBL[lang].format(k=cur)}</a>']
     return f'<nav class="stories" aria-label="Stories"><div class="wrap">{"".join(items)}</div></nav>'
 
 
