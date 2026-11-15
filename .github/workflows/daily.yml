@@ -34,7 +34,7 @@ jobs:
     env:
       HAS_IG: ${{ secrets.IG_TOKEN != '' }}
       # Set to "false" to pause Instagram publishing (was paused 2026-11-13 during a Meta review)
-      IG_ENABLED: "false"
+      IG_ENABLED: "true"
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
