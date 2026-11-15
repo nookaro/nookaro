@@ -9,7 +9,8 @@
    "brand": "roborock",
    "name": "Roborock Saros 20 robotstofzuiger (set)",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B0G4NC8KN7?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0G4NC8KN7?tag=nookaro-21",
+   "hook": "Zuigt en dweilt zelf, jij hoeft niks te doen"
   },
   {
    "no": 2,
@@ -17,7 +18,8 @@
    "brand": "Philips",
    "name": "Philips Lumea 8000 IPL-ontharingsapparaat",
    "cat": "care",
-   "link": "https://www.amazon.nl/dp/B098P52S8V?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B098P52S8V?tag=nookaro-21",
+   "hook": "Langdurig glad met IPL, gewoon thuis"
   },
   {
    "no": 3,
@@ -25,7 +27,8 @@
    "brand": "Philips",
    "name": "Philips 5400 LatteGo espressomachine",
    "cat": "kitchen",
-   "link": "https://www.amazon.nl/dp/B08CBJCQ39?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B08CBJCQ39?tag=nookaro-21",
+   "hook": "Cappuccino met één druk op de knop"
   },
   {
    "no": 4,
@@ -33,7 +36,8 @@
    "brand": "Bose",
    "name": "Bose audio (890101-0300)",
    "cat": "tech",
-   "link": "https://www.amazon.nl/dp/B0FDKPFLFP?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0FDKPFLFP?tag=nookaro-21",
+   "hook": "Topgeluid van Bose"
   },
   {
    "no": 5,
@@ -41,7 +45,8 @@
    "brand": "eufy",
    "name": "eufy video-deurbel met gezichtsherkenning",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B081VD7VVZ?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B081VD7VVZ?tag=nookaro-21",
+   "hook": "Zie wie er aanbelt, ook als je niet thuis bent"
   },
   {
    "no": 6,
@@ -49,7 +54,8 @@
    "brand": "Anker",
    "name": "Anker universele reisadapter met lader",
    "cat": "tech",
-   "link": "https://www.amazon.nl/dp/B0DR2V57MR?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0DR2V57MR?tag=nookaro-21",
+   "hook": "Eén stekker voor bijna elk land"
   },
   {
    "no": 7,
@@ -57,7 +63,8 @@
    "brand": "roborock",
    "name": "Roborock Qrevo Edge robotstofzuiger (set)",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B0GMH56TRH?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0GMH56TRH?tag=nookaro-21",
+   "hook": "Dweilt tot diep in de hoekjes"
   },
   {
    "no": 8,
@@ -65,7 +72,8 @@
    "brand": "Philips",
    "name": "Philips 3-in-1 luchtreiniger, ventilator en verwarming",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B0BL898WJZ?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0BL898WJZ?tag=nookaro-21",
+   "hook": "Schone lucht, verkoeling én warmte in één"
   },
   {
    "no": 9,
@@ -73,7 +81,8 @@
    "brand": "Philips",
    "name": "Philips Lady Shaver 8000 draadloos",
    "cat": "care",
-   "link": "https://www.amazon.nl/dp/B0FJFS513J?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0FJFS513J?tag=nookaro-21",
+   "hook": "Snel glad, zonder snoer"
   },
   {
    "no": 10,
@@ -81,7 +90,8 @@
    "brand": "Samsung",
    "name": "Samsung interne NVMe SSD 1TB (MZ-VAP1T0BW)",
    "cat": "tech",
-   "link": "https://www.amazon.nl/dp/B0DWFMD52T?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0DWFMD52T?tag=nookaro-21",
+   "hook": "Supersnelle 1TB-opslag voor je pc"
   },
   {
    "no": 11,
@@ -89,7 +99,8 @@
    "brand": "Philips",
    "name": "Philips OneBlade QP2824/31 trimmer",
    "cat": "care",
-   "link": "https://www.amazon.nl/dp/B0DXLBZF4Q?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0DXLBZF4Q?tag=nookaro-21",
+   "hook": "Trimmen, stylen en scheren met één apparaat"
   },
   {
    "no": 12,
@@ -97,7 +108,8 @@
    "brand": "Gabby's Dollhouse",
    "name": "Gabby's Dollhouse speelset",
    "cat": "baby",
-   "link": "https://www.amazon.nl/dp/B0DTJ1ZYDB?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0DTJ1ZYDB?tag=nookaro-21",
+   "hook": "Cadeautip voor Sinterklaas"
   },
   {
    "no": 13,
@@ -105,7 +117,8 @@
    "brand": "roborock",
    "name": "Roborock Qrevo robotstofzuiger met anti-klit borstel",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B0GHMV8ML5?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0GHMV8ML5?tag=nookaro-21",
+   "hook": "Nooit meer haren om de borstel"
   },
   {
    "no": 14,
@@ -113,7 +126,8 @@
    "brand": "Xiaomi",
    "name": "Xiaomi X8 Pro",
    "cat": "tech",
-   "link": "https://www.amazon.nl/dp/B0GHN6G7M2?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0GHN6G7M2?tag=nookaro-21",
+   "hook": "Nu in de aanbieding bij Amazon"
   },
   {
    "no": 15,
@@ -121,7 +135,8 @@
    "brand": "Philips",
    "name": "Philips OneBlade Original (QP450/50)",
    "cat": "care",
-   "link": "https://www.amazon.nl/dp/B0GMHCMVCP?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0GMHCMVCP?tag=nookaro-21",
+   "hook": "Comfortabel trimmen en scheren"
   },
   {
    "no": 16,
@@ -129,7 +144,8 @@
    "brand": "Barbie",
    "name": "Barbie Flutter Fashion vlinder-pop (HXJ10)",
    "cat": "baby",
-   "link": "https://www.amazon.nl/dp/B0CMGFL1YB?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0CMGFL1YB?tag=nookaro-21",
+   "hook": "Leuk cadeau voor kleine fashionista's"
   },
   {
    "no": 17,
@@ -137,7 +153,8 @@
    "brand": "Robotstofzuiger",
    "name": "Robotstofzuiger met AutoHatch en zelfledigend station",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B0H6GKLYRT?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0H6GKLYRT?tag=nookaro-21",
+   "hook": "Leegt zichzelf, wekenlang geen omkijken"
   },
   {
    "no": 18,
@@ -145,7 +162,8 @@
    "brand": "Robotstofzuiger",
    "name": "Zelfreinigende robotstofzuiger met DuoBrush",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B0H2F5YPTN?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0H2F5YPTN?tag=nookaro-21",
+   "hook": "Maakt zichzelf schoon na het dweilen"
   },
   {
    "no": 19,
@@ -153,7 +171,8 @@
    "brand": "Robotstofzuiger",
    "name": "HyperStream robotstofzuiger met uitschuifbare DuoBrush",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B0DY8V59LY?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0DY8V59LY?tag=nookaro-21",
+   "hook": "Borstel schuift uit tot langs de plinten"
   },
   {
    "no": 20,
@@ -161,7 +180,8 @@
    "brand": "Page",
    "name": "Page Complete Clean toiletpapier",
    "cat": "home",
-   "link": "https://www.amazon.nl/dp/B0BRQQFLV2?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0BRQQFLV2?tag=nookaro-21",
+   "hook": "Handig om voorraad in te slaan"
   },
   {
    "no": 21,
@@ -169,7 +189,8 @@
    "brand": "Niorasen",
    "name": "Niorasen sportsokken anti-blaar",
    "cat": "sport",
-   "link": "https://www.amazon.nl/dp/B0D6RRQCYT?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B0D6RRQCYT?tag=nookaro-21",
+   "hook": "Geen blaren meer tijdens het sporten"
   },
   {
    "no": 22,
@@ -177,7 +198,8 @@
    "brand": "Maybelline",
    "name": "Maybelline Lash Sensational mascara",
    "cat": "care",
-   "link": "https://www.amazon.nl/dp/B08P4YPB8Q?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B08P4YPB8Q?tag=nookaro-21",
+   "hook": "Langere, vollere wimpers"
   },
   {
    "no": 23,
@@ -185,7 +207,8 @@
    "brand": "Calvin Klein",
    "name": "Calvin Klein boxershorts",
    "cat": "sport",
-   "link": "https://www.amazon.nl/dp/B07F8158L7?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B07F8158L7?tag=nookaro-21",
+   "hook": "Klassiekers die altijd van pas komen"
   },
   {
    "no": 24,
@@ -193,7 +216,8 @@
    "brand": "Under Armour",
    "name": "Under Armour sneldrogend longsleeve sportshirt",
    "cat": "sport",
-   "link": "https://www.amazon.nl/dp/B07816BX95?tag=nookaro-21"
+   "link": "https://www.amazon.nl/dp/B07816BX95?tag=nookaro-21",
+   "hook": "Droogt snel, ideaal voor je training"
   }
  ]
 }

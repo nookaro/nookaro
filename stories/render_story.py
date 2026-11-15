@@ -182,7 +182,8 @@ AMZ_CSS = """
 .ac .no{position:absolute;left:14px;top:14px;min-width:64px;height:64px;padding:0 14px;border-radius:999px;background:#131925;color:#fff;font-size:32px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .ac .ic{position:absolute;right:20px;top:14px;font-size:58px;line-height:1}
 .ac .ct{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:#8a93a3}
-.ac .nm{font-size:31px;font-weight:800;line-height:1.12;letter-spacing:-.4px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#131925}
+.ac .nm{font-size:27px;font-weight:800;line-height:1.12;letter-spacing:-.3px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#131925}
+.ac .hk{font-size:24px;font-weight:700;line-height:1.15;margin-top:6px;color:#4a5363;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ac .go{margin-top:auto;font-size:24px;font-weight:900;color:#c45500}
 """
 
@@ -191,13 +192,14 @@ def page_amazon(items, story_no, total, url):
     cards = "".join(
         f'<div class="ac"><div class="no">A{d["no"]}</div><div class="ic">{CAT_ICON.get(d["cat"], "🛒")}</div>'
         f'<div class="ct">{CAT_LBL.get(d["cat"], "Deal")}</div><div class="nm">{html.escape(d["name"])}</div>'
-        f'<div class="go">Prijs &amp; korting op Amazon.nl &#8594;</div></div>' for d in items)
+        f'<div class="hk">{html.escape(d.get("hook", ""))}</div>'
+        f'<div class="go">Bekijk de deal &#8594;</div></div>' for d in items)
     return f"""<html><head><meta charset="utf-8"><style>{FONTS}:root{{--bg1:{s['bg1']};--bg2:{s['bg2']};--chip:{s['chip']};--chipInk:{s['chipInk']};--accent:{s['accent']}}}{CSS}{GRID_CSS}{AMZ_CSS}</style></head>
 <body><div class="dots"></div>
 <div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}</div></div>
-<div class="gh"><b>Amazon deals</b><span>{story_no}/{total}</span></div>
+<div class="gh"><b>Nu in de aanbieding</b><span>{story_no}/{total}</span></div>
 <div class="grid">{cards}</div>
-<div class="gnote">Actuele prijs en korting zie je op Amazon.nl</div>
+<div class="gnote">Tijdelijke deals op Amazon.nl · prijs en korting zie je na het tikken</div>
 <div class="gcta"><i>&#8595;</i> Tik op de link <i>&#8595;</i></div>
 <div class="gurl">{html.escape(url)}</div>
 <div class="adv"><span>#adv · Als Amazon-partner verdienen wij aan kwalificerende aankopen</span></div>

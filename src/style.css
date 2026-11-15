@@ -198,3 +198,4 @@ footer nav a{color:var(--fg);font-weight:600}
 .deal.amz .thumb{font-size:40px}
 .deal.amz .thumb .num{position:absolute;left:6px;top:6px;font:900 12px var(--body);background:var(--fg);color:var(--surface);padding:3px 7px;border-radius:999px}
 .deal.amz .go{background:#c45500}
+.deal.amz .hook{margin:2px 0 4px;font:600 13px var(--body);color:var(--muted)}

@@ -346,6 +346,7 @@ def amz_card(here, d, i):
             f'href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
             f'<div class="thumb"><span class="emo">{AMZ_ICON.get(d["cat"], "🛒")}</span><span class="num">A{d["no"]}</span></div>'
             f'<div class="meta"><span class="store">Deal bij Amazon.nl</span><h2>{esc(d["name"])}</h2>'
+            f'<p class="hook">{esc(d.get("hook", ""))}</p>'
             f'<span class="go">Bekijk prijs &amp; korting op Amazon.nl →</span></div></a>')
 
 
