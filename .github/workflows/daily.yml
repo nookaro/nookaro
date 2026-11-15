@@ -18,8 +18,8 @@ on:
         type: boolean
         default: false
       max_stories:
-        description: "How many Stories to publish (max 6)"
-        default: "6"
+        description: "How many Stories to publish (number, or all)"
+        default: "all"
 
 permissions:
   contents: write
@@ -34,7 +34,7 @@ jobs:
     env:
       HAS_IG: ${{ secrets.IG_TOKEN != '' }}
       # Set to "false" to pause Instagram publishing (was paused 2026-11-13 during a Meta review)
-      IG_ENABLED: "false"
+      IG_ENABLED: "true"
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -68,7 +68,7 @@ jobs:
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
-          MAX_STORIES: ${{ inputs.max_stories || '6' }}
+          MAX_STORIES: ${{ inputs.max_stories || 'all' }}
           PUBLISH_REEL: ${{ (github.event_name == 'schedule' || inputs.publish_reel) && '1' || '0' }}
         run: |
           sleep 30

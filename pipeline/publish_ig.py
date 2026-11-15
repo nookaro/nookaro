@@ -6,14 +6,17 @@ Env:
   SITE         public base URL where dist/ is deployed (default https://nookaro.com)
 Images must already be live at SITE/stories/<date>/<file>.
 """
-import json, os, pathlib, sys, time, urllib.parse, urllib.request
+import datetime as dt, json, os, pathlib, sys, time, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 _TOKEN = os.environ.get("IG_TOKEN", "")
 # Instagram-login tokens (IG...) use graph.instagram.com; Facebook/system-user tokens (EAA...) use graph.facebook.com
 _HOST = "graph.facebook.com" if _TOKEN.startswith("EA") else "graph.instagram.com"
 API = f"https://{_HOST}/" + os.environ.get("IG_API_VERSION", "v23.0")
-MAX_STORIES = int(os.environ.get("MAX_STORIES") or "6")
+_MAX = os.environ.get("MAX_STORIES") or "all"
+MAX_STORIES = None if _MAX == "all" else int(_MAX)
+# Gentle restart after the Meta restriction (Nov 2026): day 0 = 2 Stories, no Reel; day 1 = 4 Stories + Reel; then normal.
+RAMP_START = os.environ.get("IG_RAMP_START", "2026-11-16")
 SITE = os.environ.get("SITE", "https://nookaro.com")
 
 
@@ -45,8 +48,20 @@ def main():
     date = sys.argv[1] if len(sys.argv) > 1 else sorted(p for p in (ROOT / "dist" / "stories").iterdir() if p.is_dir())[-1].name
     man = json.loads((ROOT / "dist" / "stories" / date / "stories.json").read_text())
     user = os.environ["IG_USER_ID"]
-    # Instagram shows Stories oldest-first, so Deal 1 is published first.
-    for s in man["stories"][:MAX_STORIES]:
+    me = call("GET", user, fields="username")
+    quota = call("GET", f"{user}/content_publishing_limit", fields="quota_usage,config").get("data", [{}])[0]
+    print(f"API ok for @{me.get('username')}; publishing quota used {quota.get('quota_usage')} of {quota.get('config', {}).get('quota_total')} per 24h", flush=True)
+    limit, reel = MAX_STORIES, os.environ.get("PUBLISH_REEL", "1") == "1"
+    day = (dt.date.fromisoformat(date) - dt.date.fromisoformat(RAMP_START)).days
+    if day == 0:
+        limit, reel = min(limit if limit is not None else 2, 2), False
+    elif day == 1:
+        limit = min(limit if limit is not None else 4, 4)
+    room = (quota.get("config", {}).get("quota_total") or 100) - (quota.get("quota_usage") or 0) - (1 if reel else 0)
+    stories = man["stories"][:limit][:max(room, 0)]
+    print(f"publishing {len(stories)} of {len(man['stories'])} Stories, reel={reel}", flush=True)
+    # Instagram shows Stories oldest-first, so Story 1 is published first.
+    for s in stories:
         url = f"{SITE}/stories/{date}/{s['file']}"
         c = call("POST", f"{user}/media", image_url=url, media_type="STORIES")["id"]
         wait_ready(c)
@@ -54,12 +69,11 @@ def main():
         print(f"published deal {s['no']}: {s['name']} -> {pid}", flush=True)
         time.sleep(5)
 
-    publish_reel(date, user)
+    if reel:
+        publish_reel(date, user)
 
 
 def publish_reel(date, user):
-    if os.environ.get("PUBLISH_REEL", "1") != "1":
-        return
     folder = ROOT / "dist" / "reels" / date
     if not (folder / "reel.mp4").exists():
         print("no reel for", date); return
