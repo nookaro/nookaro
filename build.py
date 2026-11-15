@@ -340,9 +340,16 @@ AMZ_ICON = {"tech": "🎧", "kitchen": "☕", "home": "🏠", "care": "✨", "ba
 AMZ_NOTE = "Prijzen en kortingen zie je op Amazon.nl; die tonen wij hier niet. Als Amazon-partner verdienen wij aan kwalificerende aankopen."
 
 
+def store_key(st):
+    return "amazon" if st.startswith("amazon") else st.replace("_be", "")
+
+
+STORE_LABEL = {"coolblue": "Coolblue", "amazon": "Amazon", "bol": "bol", "joybuy": "Joybuy", "mediamarkt": "MediaMarkt"}
+
+
 def amz_card(here, d, i):
     # No product photo or price: Amazon only allows those through its API.
-    return (f'<a class="deal amz" data-cat="{d["cat"]}" data-q="{esc((d["name"] + " " + d["brand"] + " amazon").lower())}" style="--s:var(--amazon);--i:{i}" '
+    return (f'<a class="deal amz" data-store="amazon" data-cat="{d["cat"]}" data-q="{esc((d["name"] + " " + d["brand"] + " amazon").lower())}" style="--s:var(--amazon);--i:{i}" '
             f'href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
             f'<div class="thumb"><span class="emo">{AMZ_ICON.get(d["cat"], "🛒")}</span><span class="num">A{d["no"]}</span></div>'
             f'<div class="meta"><span class="store">Deal bij Amazon.nl</span><h2>{esc(d["name"])}</h2>'
@@ -378,35 +385,45 @@ def build_country(L):
     for i, d in enumerate(deals):
         name, col = STORES[d["store"]]
         cards.append(
-            f'<a class="deal" data-cat="{d["cat"]}" data-q="{search_text(d)}" style="--s:var({col});--i:{i}" href="{link(here, here + "/deal/" + str(d["id"]))}">'
+            f'<a class="deal" data-store="{store_key(d["store"])}" data-cat="{d["cat"]}" data-q="{search_text(d)}" style="--s:var({col});--i:{i}" href="{link(here, here + "/deal/" + str(d["id"]))}">'
             f'{thumb(here, d)}<div class="meta">'
             f'<span class="store">{t["cond_" + d["condition"]]} · {t["at"].format(s=name)}</span>'
             f'<h2>{esc(d["name"])}</h2><div class="row"><span class="was">{money(d["was"], lang)}</span>'
             f'<span class="now">{money(now_price(d), lang)}</span><span class="off">-{d["off"]}%</span></div>'
             f'<span class="small">{t["checked"].format(t=CHECKED)}</span></div></a>')
-    if deals:
+    amz = AMZ["items"] if (AMZ and L["country"] == "nl" and lang == "nl") else []
+    cards += [amz_card(here, d, len(cards) + i) for i, d in enumerate(amz)]
+    if amz:
+        legend += '<span><i class="dot" style="background:var(--amazon)"></i>Amazon.nl</span>'
+    stores = [k for k in ["coolblue", "amazon", "bol", "joybuy", "mediamarkt"] if any(store_key(d["store"]) == k for d in deals) or (k == "amazon" and amz)]
+    present = ["all"] + [c for c in CATS[1:] if any(d["cat"] == c for d in deals) or any(d["cat"] == c for d in amz)]
+    cats = "".join(f'<button type="button" data-cat="{c}" aria-pressed="{str(c == "all").lower()}">{"Alle categorieën" if c == "all" and lang == "nl" else CAT_NAME[lang][c]}</button>' for c in present)
+    shops = (f'<button type="button" data-store="all" aria-pressed="true">{CAT_NAME[lang]["all"]}</button>'
+             + "".join(f'<button type="button" data-store="{k}" aria-pressed="false">{STORE_LABEL[k]}</button>' for k in stores))
+    if deals or amz:
         top = (f'<form class="search" role="search" onsubmit="return false"><label class="sr" for="q">{SEARCH[lang][2]}</label>'
                f'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>'
                f'<input id="q" type="search" name="q" placeholder="{SEARCH[lang][0]}" autocomplete="off" enterkeyhint="search"></form>'
-               + (f'<a class="amzbar" href="{link(here, here + "/a")}"><b>🛒 Amazon deals</b><span>{len(AMZ["items"])} handgekozen deals bij Amazon.nl →</span></a>'
-                  if AMZ and L["country"] == "nl" and lang == "nl" else "") +
                f'<div class="legend">{legend}</div><p class="notice">{t["tk_note"].format(d=DATE_SHORT, t=CHECKED)}</p>'
                f'<p class="small" style="margin:0 0 12px">{t["expired"]}</p>'
                f'<p class="notice" id="empty" hidden></p><div class="list" id="list">{"".join(cards)}</div>')
-        catnav = f'<nav class="cats" aria-label="{CAT_NAME[lang]["all"]}"><div class="wrap">{cats}</div></nav>'
+        catnav = (f'<nav class="cats shops" aria-label="Winkels"><div class="wrap">{shops}</div></nav>'
+                  f'<nav class="cats" aria-label="{CAT_NAME[lang]["all"]}"><div class="wrap">{cats}</div></nav>')
     else:
         top, catnav = f'<p class="notice">{t["none"]}</p>', ""
     body = (header(here, L) + story_nav(here, L) + catnav +
-            f'<main class="wrap"><div class="head"><h1>{t["title"]}</h1><p class="date">{cname} · {DATE[lang]} · <span id="count">{t["deals_n"].format(n=len(deals))}</span></p></div>'
+            f'<main class="wrap"><div class="head"><h1>{t["title"]}</h1><p class="date">{cname} · {DATE[lang]} · <span id="count">{t["deals_n"].format(n=len(deals) + len(amz))}</span></p></div>'
             f'{top}{join(t)}</main>' + footer(here, L))
-    script = ('<script>(function(){var bs=document.querySelectorAll(".cats button"),cs=document.querySelectorAll(".deal"),c=document.getElementById("count"),'
-              'q=document.getElementById("q"),e=document.getElementById("empty"),f=' + json.dumps(t["deals_n"]) + ',nf=' + json.dumps(SEARCH[lang][1]) + ',k="all";'
+    script = ('<script>(function(){var bs=document.querySelectorAll(".cats button[data-cat]"),ss=document.querySelectorAll(".cats button[data-store]"),cs=document.querySelectorAll(".deal"),c=document.getElementById("count"),'
+              'q=document.getElementById("q"),e=document.getElementById("empty"),f=' + json.dumps(t["deals_n"]) + ',nf=' + json.dumps(SEARCH[lang][1]) + ',k="all",st="all";'
               'function norm(x){return (x||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")}'
               'function run(){var w=q?norm(q.value).split(/\\s+/).filter(Boolean):[],n=0;cs.forEach(function(d){var t=norm(d.dataset.q);'
-              'var s=(k==="all"||d.dataset.cat===k)&&w.every(function(x){return t.indexOf(x)>-1});d.hidden=!s;if(s)n++});'
+              'var s=(k==="all"||d.dataset.cat===k)&&(st==="all"||d.dataset.store===st)&&w.every(function(x){return t.indexOf(x)>-1});d.hidden=!s;if(s)n++});'
               'if(c)c.textContent=f.replace("{n}",n);if(e){e.hidden=n>0||!w.length;e.textContent=nf.replace("{q}",q.value.trim())}}'
               'bs.forEach(function(b){b.addEventListener("click",function(){k=b.dataset.cat;bs.forEach(function(x){x.setAttribute("aria-pressed",x===b)});run()})});'
-              'if(q){var p=new URLSearchParams(location.search).get("q");if(p){q.value=p}q.addEventListener("input",run);run()}})();</script>')
+              'ss.forEach(function(b){b.addEventListener("click",function(){st=b.dataset.store;ss.forEach(function(x){x.setAttribute("aria-pressed",x===b)});run()})});'
+              'var u=new URLSearchParams(location.search),sp=u.get("store");if(sp){ss.forEach(function(x){if(x.dataset.store===sp){st=sp;ss.forEach(function(y){y.setAttribute("aria-pressed",y===x)})}})}'
+              'if(q){var p=u.get("q");if(p){q.value=p}q.addEventListener("input",run)}run()})();</script>')
     write(page_path(here), head(title, desc, here, L["hl"], f"{SITE}/{here}/", hreflang("")) + body + script + tail())
 
 
