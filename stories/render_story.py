@@ -176,7 +176,7 @@ if __name__ == "__main__":
 
 # ---------- Amazon (no product photos or prices: Amazon only allows those via its API) ----------
 CAT_ICON = {"tech": "🎧", "kitchen": "☕", "home": "🏠", "care": "✨", "baby": "🧸", "sport": "🏃"}
-CAT_LBL = {"tech": "Tech", "kitchen": "Keuken", "home": "Wonen", "care": "Verzorging", "baby": "Speelgoed", "sport": "Sport"}
+CAT_LBL = {"tech": "Tech", "kitchen": "Keuken", "home": "Wonen", "care": "Verzorging", "baby": "Speelgoed", "sport": "Sport &amp; mode"}
 AMZ_CSS = """
 .ac{background:#fff;border-radius:32px;height:338px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;padding:96px 24px 20px}
 .ac .no{position:absolute;left:14px;top:14px;min-width:64px;height:64px;padding:0 14px;border-radius:999px;background:#131925;color:#fff;font-size:32px;font-weight:900;display:flex;align-items:center;justify-content:center}
