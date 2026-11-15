@@ -172,3 +172,44 @@ def render(deals, out, final=False, fmt="png"):
 
 if __name__ == "__main__":
     render(json.load(open(sys.argv[1])), sys.argv[2], final="--final" in sys.argv)
+
+
+# ---------- Amazon (no product photos or prices: Amazon only allows those via its API) ----------
+CAT_ICON = {"tech": "🎧", "kitchen": "☕", "home": "🏠", "care": "✨", "baby": "🧸", "sport": "🏃"}
+CAT_LBL = {"tech": "Tech", "kitchen": "Keuken", "home": "Wonen", "care": "Verzorging", "baby": "Speelgoed", "sport": "Sport"}
+AMZ_CSS = """
+.ac{background:#fff;border-radius:32px;height:338px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;padding:96px 24px 20px}
+.ac .no{position:absolute;left:14px;top:14px;min-width:64px;height:64px;padding:0 14px;border-radius:999px;background:#131925;color:#fff;font-size:32px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.ac .ic{position:absolute;right:20px;top:14px;font-size:58px;line-height:1}
+.ac .ct{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:#8a93a3}
+.ac .nm{font-size:31px;font-weight:800;line-height:1.12;letter-spacing:-.4px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#131925}
+.ac .go{margin-top:auto;font-size:24px;font-weight:900;color:#c45500}
+"""
+
+def page_amazon(items, story_no, total, url):
+    s = STORES["amazon"]
+    cards = "".join(
+        f'<div class="ac"><div class="no">A{d["no"]}</div><div class="ic">{CAT_ICON.get(d["cat"], "🛒")}</div>'
+        f'<div class="ct">{CAT_LBL.get(d["cat"], "Deal")}</div><div class="nm">{html.escape(d["name"])}</div>'
+        f'<div class="go">Prijs &amp; korting op Amazon.nl &#8594;</div></div>' for d in items)
+    return f"""<html><head><meta charset="utf-8"><style>{FONTS}:root{{--bg1:{s['bg1']};--bg2:{s['bg2']};--chip:{s['chip']};--chipInk:{s['chipInk']};--accent:{s['accent']}}}{CSS}{GRID_CSS}{AMZ_CSS}</style></head>
+<body><div class="dots"></div>
+<div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}</div></div>
+<div class="gh"><b>Amazon deals</b><span>{story_no}/{total}</span></div>
+<div class="grid">{cards}</div>
+<div class="gnote">Actuele prijs en korting zie je op Amazon.nl</div>
+<div class="gcta"><i>&#8595;</i> Tik op de link <i>&#8595;</i></div>
+<div class="gurl">{html.escape(url)}</div>
+<div class="adv"><span>#adv · Als Amazon-partner verdienen wij aan kwalificerende aankopen</span></div>
+</body></html>"""
+
+def render_amazon(groups, out, site="nookaro.com/nl"):
+    out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True); files = []
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
+        for k, g in enumerate(groups, 1):
+            pg.set_content(page_amazon(g, k, len(groups), f"{site}/a/{k}")); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
+            f = out / f"amazon-{k:02d}.jpg"
+            pg.screenshot(path=str(f), type="jpeg", quality=90); files.append(f)
+        b.close()
+    return files

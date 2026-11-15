@@ -49,13 +49,14 @@ def main():
     check_only = os.environ.get("IG_CHECK_ONLY") == "1"
     if not check_only:
         date = sys.argv[1] if len(sys.argv) > 1 else sorted(p for p in (ROOT / "dist" / "stories").iterdir() if p.is_dir())[-1].name
-        man = json.loads((ROOT / "dist" / "stories" / date / "stories.json").read_text())
+        amazon = os.environ.get("PUBLISH_AMAZON") == "1"   # hand-picked Amazon Stories instead of the Coolblue ones
+        man = json.loads((ROOT / "dist" / "stories" / date / ("amazon.json" if amazon else "stories.json")).read_text())
     me = call("GET", user, fields="username")
     quota = call("GET", f"{user}/content_publishing_limit", fields="quota_usage,config").get("data", [{}])[0]
     print(f"API ok for @{me.get('username')}; publishing quota used {quota.get('quota_usage')} of {quota.get('config', {}).get('quota_total')} per 24h", flush=True)
     if os.environ.get("IG_CHECK_ONLY") == "1":
         return
-    limit, reel = MAX_STORIES, os.environ.get("PUBLISH_REEL", "1") == "1"
+    limit, reel = MAX_STORIES, os.environ.get("PUBLISH_REEL", "1") == "1" and not amazon
     day = (dt.date.fromisoformat(date) - dt.date.fromisoformat(RAMP_START)).days
     if day == 0:
         limit, reel = min(limit if limit is not None else 2, 2), False

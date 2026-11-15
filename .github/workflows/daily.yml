@@ -17,6 +17,10 @@ on:
         description: "Fetch a new feed and re-pick deals (off = only rebuild the site, keep today's deal numbers)"
         type: boolean
         default: false
+      publish_amazon:
+        description: "Publish the hand-picked Amazon Stories (data/amazon.json) instead of the Coolblue Stories"
+        type: boolean
+        default: false
       max_stories:
         description: "How many Stories to publish (number, or all)"
         default: "all"
@@ -70,6 +74,7 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           MAX_STORIES: ${{ inputs.max_stories || 'all' }}
           PUBLISH_REEL: ${{ (github.event_name == 'schedule' || inputs.publish_reel) && '1' || '0' }}
+          PUBLISH_AMAZON: ${{ inputs.publish_amazon && '1' || '0' }}
         run: |
           sleep 30
           python pipeline/publish_ig.py

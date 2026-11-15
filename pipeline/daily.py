@@ -53,6 +53,35 @@ def update_history(df):
     print(f"history: {today.date.nunique()} days, {len(today)} rows")
 
 
+def story_video(f):
+    """Still image -> 12 s video with a slow zoom and the Reel track, so the Story stays on screen longer."""
+    sh("ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", str(STORY_SECONDS), "-i", str(f),
+       *(["-i", str(TRACK)] if TRACK.exists() else ["-f", "lavfi", "-t", str(STORY_SECONDS), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]),
+       "-af", f"atrim=0:{STORY_SECONDS},afade=t=in:d=0.4,afade=t=out:st={STORY_SECONDS - 1.2}:d=1.2,aresample=48000",
+       "-vf", f"scale=1188:2112,zoompan=z='min(1+on/{STORY_SECONDS * 30}*0.05,1.05)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,format=yuv420p",
+       "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", "23", "-g", "60",
+       "-c:a", "aac", "-b:a", "128k", "-ac", "2", "-shortest", "-movflags", "+faststart", str(f.with_suffix(".mp4")))
+
+
+def render_amazon_stories():
+    """Amazon deals picked by hand (data/amazon.json): text cards, no photos or prices (Amazon API rules)."""
+    src = ROOT / "data" / "amazon.json"
+    if not src.exists():
+        return
+    sys.path.insert(0, str(ROOT / "stories"))
+    import render_story
+    items = json.loads(src.read_text())["items"]
+    groups = [items[i:i + PER_STORY] for i in range(0, len(items), PER_STORY)]
+    out = ROOT / "dist" / "stories" / TODAY
+    files = render_story.render_amazon(groups, out)
+    for f in files:
+        story_video(f)
+    manifest = [{"no": k, "file": f.name, "video": f.with_suffix(".mp4").name, "link": f"https://nookaro.com/nl/a/{k}/",
+                 "name": f"amazon A{g[0]['no']}-A{g[-1]['no']}"} for k, (g, f) in enumerate(zip(groups, files), 1)]
+    (out / "amazon.json").write_text(json.dumps({"date": TODAY, "stories": manifest}, indent=1, ensure_ascii=False))
+    print(f"amazon stories: {len(files)}")
+
+
 def render_stories():
     sys.path.insert(0, str(ROOT / "stories"))
     import render_story
@@ -64,13 +93,8 @@ def render_stories():
     groups = [g for g in groups if len(g) == PER_STORY][:STORIES_PER_DAY]
     out = ROOT / "dist" / "stories" / TODAY
     files = render_story.render_grids(groups, out, note="Tweedekans · onbeschadigd of als nieuw · korting t.o.v. nieuwprijs")
-    for f in files:   # still image -> short video with a slow zoom, so each Story stays on screen longer
-        sh("ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", str(STORY_SECONDS), "-i", str(f),
-           *(["-i", str(TRACK)] if TRACK.exists() else ["-f", "lavfi", "-t", str(STORY_SECONDS), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]),
-           "-af", f"atrim=0:{STORY_SECONDS},afade=t=in:d=0.4,afade=t=out:st={STORY_SECONDS - 1.2}:d=1.2,aresample=48000",
-           "-vf", f"scale=1188:2112,zoompan=z='min(1+on/{STORY_SECONDS * 30}*0.05,1.05)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,format=yuv420p",
-           "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", "23", "-g", "60",
-           "-c:a", "aac", "-b:a", "128k", "-ac", "2", "-shortest", "-movflags", "+faststart", str(f.with_suffix(".mp4")))
+    for f in files:
+        story_video(f)
     manifest = [{"no": k, "file": f.name, "video": f.with_suffix(".mp4").name, "link": f"https://nookaro.com/nl/s/{k}/",
                  "name": f"deals {g[0]['deal_no']}-{g[-1]['deal_no']}", "deals": [d["name"] for d in g]}
                 for k, (g, f) in enumerate(zip(groups, files), 1)]
@@ -116,6 +140,7 @@ def main():
         sh(sys.executable, "pick_deals.py", "--from-json")
         sh(sys.executable, "build.py", "prod")
         render_stories()
+        render_amazon_stories()
         render_reel()
         return
     feed, df = download_feed()
@@ -123,6 +148,7 @@ def main():
     sh(sys.executable, "pick_deals.py", str(feed.relative_to(ROOT)))
     sh(sys.executable, "build.py", "prod")
     render_stories()
+    render_amazon_stories()
     render_reel()
     # raw feeds are large; keep only today's locally (history keeps the prices)
     for f in (ROOT / "data" / "coolblue").glob("*.csv.gz"):

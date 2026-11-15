@@ -334,6 +334,35 @@ def build_story(L, k, group):
     write(page_path(base, "s", str(k)), head(f"{h} · Nookaro {cname}", t["meta"].format(c=cname), here, L["hl"], f"{SITE}/{here}/") + body + tail())
 
 
+AMZ_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "amazon.json")
+AMZ = json.load(open(AMZ_PATH, encoding="utf-8")) if os.path.exists(AMZ_PATH) else None
+AMZ_ICON = {"tech": "🎧", "kitchen": "☕", "home": "🏠", "care": "✨", "baby": "🧸", "sport": "🏃"}
+AMZ_NOTE = "Prijzen en kortingen zie je op Amazon.nl; die tonen wij hier niet. Als Amazon-partner verdienen wij aan kwalificerende aankopen."
+
+
+def amz_card(here, d, i):
+    # No product photo or price: Amazon only allows those through its API.
+    return (f'<a class="deal amz" data-cat="{d["cat"]}" data-q="{esc((d["name"] + " " + d["brand"] + " amazon").lower())}" style="--s:var(--amazon);--i:{i}" '
+            f'href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
+            f'<div class="thumb"><span class="emo">{AMZ_ICON.get(d["cat"], "🛒")}</span><span class="num">A{d["no"]}</span></div>'
+            f'<div class="meta"><span class="store">Deal bij Amazon.nl</span><h2>{esc(d["name"])}</h2>'
+            f'<span class="go">Bekijk prijs &amp; korting op Amazon.nl →</span></div></a>')
+
+
+def build_amazon(L):
+    if not AMZ or L["lang"] != "nl" or L["country"] != "nl":
+        return
+    base, items = L["base"], AMZ["items"]
+    groups = [items[i:i + PER_STORY] for i in range(0, len(items), PER_STORY)]
+    pages = [("a", "Amazon deals", items)] + [(f"a/{k}", f"Amazon deals · Story {k}", g) for k, g in enumerate(groups, 1)]
+    for sub, h, its in pages:
+        here = f"{base}/{sub}"
+        back = f'<nav class="stories" aria-label="Stories"><div class="wrap"><a href="{link(here, base)}">← Alle deals</a></div></nav>'
+        body = (header(here, L) + back + f'<main class="wrap"><div class="head"><h1>{h}</h1><p class="date">Nederland · {DATE["nl"]}</p></div>'
+                f'<p class="notice">{AMZ_NOTE}</p><div class="list">{"".join(amz_card(here, d, i) for i, d in enumerate(its))}</div></main>' + footer(here, L))
+        write(page_path(base, *sub.split("/")), head(f"{h} · Nookaro Nederland", "Handgekozen deals bij Amazon.nl.", here, L["hl"], f"{SITE}/{here}/") + body + tail())
+
+
 def build_country(L):
     lang, t, here = L["lang"], T[L["lang"]], L["base"]
     cname = COUNTRY_NAME[L["country"]][lang]
@@ -358,6 +387,8 @@ def build_country(L):
         top = (f'<form class="search" role="search" onsubmit="return false"><label class="sr" for="q">{SEARCH[lang][2]}</label>'
                f'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>'
                f'<input id="q" type="search" name="q" placeholder="{SEARCH[lang][0]}" autocomplete="off" enterkeyhint="search"></form>'
+               + (f'<a class="amzbar" href="{link(here, here + "/a")}"><b>🛒 Amazon deals</b><span>{len(AMZ["items"])} handgekozen deals bij Amazon.nl →</span></a>'
+                  if AMZ and L["country"] == "nl" and lang == "nl" else "") +
                f'<div class="legend">{legend}</div><p class="notice">{t["tk_note"].format(d=DATE_SHORT, t=CHECKED)}</p>'
                f'<p class="small" style="margin:0 0 12px">{t["expired"]}</p>'
                f'<p class="notice" id="empty" hidden></p><div class="list" id="list">{"".join(cards)}</div>')
@@ -484,6 +515,7 @@ if __name__ == "__main__":
             build_deal(L, d)
         for k, g in enumerate(story_groups(L), 1):
             build_story(L, k, g)
+        build_amazon(L)
     build_root()
     if MODE == "prod":
         build_404()
