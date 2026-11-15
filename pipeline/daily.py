@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY") or 0) or None   # None = no limit (every full group of 6)
-STORY_SECONDS = int(os.environ.get("STORY_SECONDS", "12"))   # photo Stories show only ~5 s; video Stories stay this long
+STORY_SECONDS = int(os.environ.get("STORY_SECONDS", "12"))
+TRACK = ROOT / "social" / "audio" / "track.mp3"   # same licensed track as the Reel   # photo Stories show only ~5 s; video Stories stay this long
 SITE_ONLY = os.environ.get("SITE_ONLY") == "1"   # rebuild site/Stories from data/deals.json, keep deal numbers
 PER_STORY = 6
 KEEP_DAYS = 120
@@ -65,10 +66,11 @@ def render_stories():
     files = render_story.render_grids(groups, out, note="Tweedekans · onbeschadigd of als nieuw · korting t.o.v. nieuwprijs")
     for f in files:   # still image -> short video with a slow zoom, so each Story stays on screen longer
         sh("ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", str(STORY_SECONDS), "-i", str(f),
-           "-f", "lavfi", "-t", str(STORY_SECONDS), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+           *(["-i", str(TRACK)] if TRACK.exists() else ["-f", "lavfi", "-t", str(STORY_SECONDS), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]),
+           "-af", f"atrim=0:{STORY_SECONDS},afade=t=in:d=0.4,afade=t=out:st={STORY_SECONDS - 1.2}:d=1.2,aresample=48000",
            "-vf", f"scale=1188:2112,zoompan=z='min(1+on/{STORY_SECONDS * 30}*0.05,1.05)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,format=yuv420p",
            "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", "23", "-g", "60",
-           "-c:a", "aac", "-b:a", "64k", "-shortest", "-movflags", "+faststart", str(f.with_suffix(".mp4")))
+           "-c:a", "aac", "-b:a", "128k", "-ac", "2", "-shortest", "-movflags", "+faststart", str(f.with_suffix(".mp4")))
     manifest = [{"no": k, "file": f.name, "video": f.with_suffix(".mp4").name, "link": f"https://nookaro.com/nl/s/{k}/",
                  "name": f"deals {g[0]['deal_no']}-{g[-1]['deal_no']}", "deals": [d["name"] for d in g]}
                 for k, (g, f) in enumerate(zip(groups, files), 1)]
