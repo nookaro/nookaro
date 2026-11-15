@@ -66,9 +66,12 @@ def main():
     print(f"publishing {len(stories)} of {len(man['stories'])} Stories, reel={reel}", flush=True)
     # Instagram shows Stories oldest-first, so Story 1 is published first.
     for s in stories:
-        url = f"{SITE}/stories/{date}/{s['file']}"
-        c = call("POST", f"{user}/media", image_url=url, media_type="STORIES")["id"]
-        wait_ready(c)
+        if s.get("video"):   # video Stories stay on screen ~12 s instead of ~5 s for a photo
+            c = call("POST", f"{user}/media", video_url=f"{SITE}/stories/{date}/{s['video']}", media_type="STORIES")["id"]
+            wait_ready(c, tries=40, pause=6)
+        else:
+            c = call("POST", f"{user}/media", image_url=f"{SITE}/stories/{date}/{s['file']}", media_type="STORIES")["id"]
+            wait_ready(c)
         pid = call("POST", f"{user}/media_publish", creation_id=c)["id"]
         print(f"published deal {s['no']}: {s['name']} -> {pid}", flush=True)
         time.sleep(5)

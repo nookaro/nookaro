@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY") or 0) or None   # None = no limit (every full group of 6)
+STORY_SECONDS = int(os.environ.get("STORY_SECONDS", "12"))   # photo Stories show only ~5 s; video Stories stay this long
 SITE_ONLY = os.environ.get("SITE_ONLY") == "1"   # rebuild site/Stories from data/deals.json, keep deal numbers
 PER_STORY = 6
 KEEP_DAYS = 120
@@ -62,7 +63,13 @@ def render_stories():
     groups = [g for g in groups if len(g) == PER_STORY][:STORIES_PER_DAY]
     out = ROOT / "dist" / "stories" / TODAY
     files = render_story.render_grids(groups, out, note="Tweedekans · onbeschadigd of als nieuw · korting t.o.v. nieuwprijs")
-    manifest = [{"no": k, "file": f.name, "link": f"https://nookaro.com/nl/s/{k}/",
+    for f in files:   # still image -> short video with a slow zoom, so each Story stays on screen longer
+        sh("ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", str(STORY_SECONDS), "-i", str(f),
+           "-f", "lavfi", "-t", str(STORY_SECONDS), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+           "-vf", f"scale=1188:2112,zoompan=z='min(1+on/{STORY_SECONDS * 30}*0.05,1.05)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1080x1920:fps=30,format=yuv420p",
+           "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", "23", "-g", "60",
+           "-c:a", "aac", "-b:a", "64k", "-shortest", "-movflags", "+faststart", str(f.with_suffix(".mp4")))
+    manifest = [{"no": k, "file": f.name, "video": f.with_suffix(".mp4").name, "link": f"https://nookaro.com/nl/s/{k}/",
                  "name": f"deals {g[0]['deal_no']}-{g[-1]['deal_no']}", "deals": [d["name"] for d in g]}
                 for k, (g, f) in enumerate(zip(groups, files), 1)]
     (out / "stories.json").write_text(json.dumps({"date": TODAY, "stories": manifest}, indent=1, ensure_ascii=False))
@@ -82,6 +89,7 @@ def write_kit(manifest):
         a, b = m["name"].replace("deals ", "").split("-")
         rows += (f'<section><img src="/stories/{TODAY}/{m["file"]}" alt="Story {m["no"]}"><div><h2>Story {m["no"]}</h2>'
                  f'<a class="b" href="/stories/{TODAY}/{m["file"]}" download="nookaro-{TODAY}-story-{m["no"]}.jpg">Görseli indir</a>'
+                 f'<a class="b" href="/stories/{TODAY}/{m["video"]}" download="nookaro-{TODAY}-story-{m["no"]}.mp4">Video indir (12 sn)</a>'
                  f'<label>Link</label><div class="c"><code>{m["link"]}</code><button data-c="{m["link"]}">Kopyala</button></div>'
                  f'<label>Sticker yazısı</label><div class="c"><code>Bekijk deals {a}-{b}</code><button data-c="Bekijk deals {a}-{b}">Kopyala</button></div></div></section>')
     html = f"""<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -93,7 +101,7 @@ img{{width:150px;border-radius:10px;flex:none}}section>div{{flex:1;min-width:240
 button,.b{{font:700 13px system-ui;border:0;border-radius:999px;padding:8px 14px;background:#131925;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}}.b{{background:#ff5543}}
 ol{{margin:0 0 18px;padding-left:20px}}</style></head><body><main>
 <h1>Story kit · {TODAY}</h1><p>Bugünün {len(manifest)} Story'si. Sıra önemli: en güçlü deal'ler ilk Story'lerde. İstediğin kadarını paylaş, en baştan başla. Link sticker'lı paylaşmak için:</p>
-<ol><li>Görseli indir.</li><li>business.facebook.com → Create story → görseli yükle.</li><li>Edit → More stickers → Link: linki ve sticker yazısını yapıştır, sticker'ı alttaki beyaz adres kutusunun üstüne sürükle.</li><li>Apply → Share.</li></ol>
+<ol><li>Videoyu indir (12 saniye ekranda kalır; görsel sadece ~5 saniye).</li><li>business.facebook.com → Create story → görseli yükle.</li><li>Edit → More stickers → Link: linki ve sticker yazısını yapıştır, sticker'ı alttaki beyaz adres kutusunun üstüne sürükle.</li><li>Apply → Share.</li></ol>
 {rows}</main><script>document.querySelectorAll("button[data-c]").forEach(b=>b.addEventListener("click",()=>{{const t=b.dataset.c;
 (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{{b.textContent="Kopyalandı ✓";setTimeout(()=>b.textContent="Kopyala",1500)}},()=>{{const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r)}})}}))</script></body></html>"""
     (ROOT / "dist" / "stories" / "index.html").write_text(html, encoding="utf-8")
