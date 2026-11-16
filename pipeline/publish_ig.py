@@ -17,8 +17,8 @@ _MAX = os.environ.get("MAX_STORIES") or "all"
 MAX_STORIES = None if _MAX == "all" else int(_MAX)
 # Gentle restart after the Meta restriction (Nov 2026): day 0 = 2 Stories, no Reel; day 1 = 4 Stories + Reel; then normal.
 RAMP_START = os.environ.get("IG_RAMP_START", "2026-11-16")
-# Joseph 2026-11-16: 4 Stories x 6 deals per morning for the next 5 days (17-21 Nov), then all new Stories.
-FIXED_STORIES, FIXED_UNTIL = 4, "2026-11-21"
+# Joseph 2026-11-16: every morning all new Stories (target at least 10) + 1 Reel; no cap after the ramp day.
+FIXED_STORIES, FIXED_UNTIL = None, "0000-00-00"
 SITE = os.environ.get("SITE", "https://nookaro.com")
 
 
@@ -67,7 +67,7 @@ def main():
         day = (dt.date.fromisoformat(date) - dt.date.fromisoformat(RAMP_START)).days
         if day == 0:
             limit, reel = min(limit if limit is not None else 2, 2), False
-        elif day == 1 or date <= FIXED_UNTIL:
+        elif FIXED_STORIES and date <= FIXED_UNTIL:
             limit = min(limit if limit is not None else FIXED_STORIES, FIXED_STORIES)
     skip = int(os.environ.get("SKIP_STORIES") or 0)   # e.g. 2 = start at Story 3 (rest of a day already partly posted)
     room = (quota.get("config", {}).get("quota_total") or 100) - (quota.get("quota_usage") or 0) - (1 if reel else 0)
