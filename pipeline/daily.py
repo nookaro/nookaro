@@ -14,7 +14,8 @@ TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY") or 0) or None   # None = no limit (every full group of 6)
 STORY_SECONDS = int(os.environ.get("STORY_SECONDS", "12"))
 TRACK = ROOT / "social" / "audio" / "track.mp3"   # same licensed track as the Reel   # photo Stories show only ~5 s; video Stories stay this long
-SITE_ONLY = os.environ.get("SITE_ONLY") == "1"   # rebuild site/Stories from data/deals.json, keep deal numbers
+SITE_ONLY = os.environ.get("SITE_ONLY") == "1"
+PRUNE = os.environ.get("PRUNE") == "1"   # intra-day check: remove ended deals, keep numbers   # rebuild site/Stories from data/deals.json, keep deal numbers
 PER_STORY = 6
 KEEP_DAYS = 120
 
@@ -135,6 +136,15 @@ ol{{margin:0 0 18px;padding-left:20px}}</style></head><body><main>
 
 def main():
     global TODAY
+    if PRUNE:
+        feed, _ = download_feed()
+        TODAY = json.loads((ROOT / "data" / "deals.json").read_text())["date"]
+        sh(sys.executable, "pick_deals.py", str(feed.relative_to(ROOT)), "--prune")
+        sh(sys.executable, "build.py", "prod")
+        render_stories()
+        render_amazon_stories()
+        render_reel()
+        return
     if SITE_ONLY:
         TODAY = json.loads((ROOT / "data" / "deals.json").read_text())["date"]
         sh(sys.executable, "pick_deals.py", "--from-json")

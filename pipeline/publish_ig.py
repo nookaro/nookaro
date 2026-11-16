@@ -55,6 +55,10 @@ def main():
     quota = call("GET", f"{user}/content_publishing_limit", fields="quota_usage,config").get("data", [{}])[0]
     print(f"API ok for @{me.get('username')}; publishing quota used {quota.get('quota_usage')} of {quota.get('config', {}).get('quota_total')} per 24h", flush=True)
     if os.environ.get("IG_CHECK_ONLY") == "1":
+        live = call("GET", f"{user}/stories", fields="id,timestamp,media_type").get("data", [])
+        print(f"live Stories right now: {len(live)}", flush=True)
+        for m in live:
+            print(f"  {m.get('timestamp')} {m.get('media_type')} {m.get('id')}", flush=True)
         return
     limit, reel = MAX_STORIES, os.environ.get("PUBLISH_REEL", "1") == "1" and not amazon
     day = (dt.date.fromisoformat(date) - dt.date.fromisoformat(RAMP_START)).days

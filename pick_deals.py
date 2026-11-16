@@ -93,11 +93,46 @@ def write_outputs(date, deals, checked, story_count):
     print(f"{len(deals)} deals for {date} (strong {tiers[0]}, popular {tiers[1]}, other {tiers[2]}); {story_count} Stories with new deals")
 
 
+PRUNE_MIN_PCT = 10   # below this a Tweedekans "deal" is no longer worth showing
+
+
+def prune(feed):
+    """Intra-day refresh: a deal stays only while the same product is still in Tweedekans, in stock and discounted.
+    Prices are updated in place; deal numbers and Story groups never shift (removed numbers just disappear)."""
+    data = json.loads((ROOT / "data" / "deals.json").read_text())
+    for d in data["deals"]:   # images for every deal of the day (Story images are re-rendered from the morning list)
+        d["image"] = fetch_image(d["slug"], d.get("image_url"))
+    df = pd.read_csv(feed, low_memory=False)
+    t = df[(df.data_feed_id == 95895) & df.condition.isin(COND) & (df.in_stock == 1) & df.base_price.notna()].copy()
+    t["slug"] = t.product_name.map(slugify)
+    best = t.sort_values("search_price").drop_duplicates("slug").set_index("slug")
+    keep, gone, changed = [], [], 0
+    for d in data["deals"]:
+        if d.get("store") != "coolblue" or d["slug"] not in best.index:
+            gone.append(d); continue
+        r = best.loc[d["slug"]]
+        off = int(round((1 - r.search_price / r.base_price) * 100))
+        if off < PRUNE_MIN_PCT:
+            gone.append(d); continue
+        if float(r.search_price) != d["price"] or float(r.base_price) != d["was"]:
+            changed += 1
+            d.update(price=float(r.search_price), was=float(r.base_price), off=off)
+        keep.append(d)
+    data["deals"] = keep
+    data["checked"] = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("%H:%M")
+    (ROOT / "data" / "deals.json").write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    print(f"prune: {len(keep)} deals still live, {len(gone)} ended and removed, {changed} prices updated")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("feed", nargs="?")
     ap.add_argument("--from-json", action="store_true", help="re-use data/deals.json (same deals and numbers), only restore images")
+    ap.add_argument("--prune", action="store_true", help="check today's deals against a fresh feed: drop ended deals, update prices; numbers stay")
     a = ap.parse_args()
+    if a.prune:
+        prune(a.feed)
+        return
     if a.from_json:
         data = json.loads((ROOT / "data" / "deals.json").read_text())
         for d in data["deals"]:

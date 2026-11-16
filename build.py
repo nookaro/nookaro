@@ -297,8 +297,14 @@ STORIES_PER_DAY = int(os.environ.get("STORIES_PER_DAY") or 0) or None   # None =
 
 
 def story_groups(L):
-    d = deals_for(L)[:_DATA.get("story_count", 10**6) * PER_STORY]
-    return [d[i:i + PER_STORY] for i in range(0, len(d), PER_STORY) if len(d[i:i + PER_STORY]) == PER_STORY][:STORIES_PER_DAY]
+    # Story k always holds deals with numbers 6k-5..6k; a deal that ended during the day simply drops out of its group.
+    n = _DATA.get("story_count", 10**6)
+    groups = {}
+    for d in deals_for(L):
+        k = (d["id"] - 1) // PER_STORY + 1
+        if k <= n:
+            groups.setdefault(k, []).append(d)
+    return [groups.get(k, []) for k in range(1, (max(groups) if groups else 0) + 1)][:STORIES_PER_DAY]
 
 
 def story_nav(here, L, cur=0):
@@ -317,7 +323,7 @@ def build_story(L, k, group):
     lang, t, base = L["lang"], T[L["lang"]], L["base"]
     here = f"{base}/s/{k}"
     cname = COUNTRY_NAME[L["country"]][lang]
-    h = STORY_H[lang].format(k=k, a=group[0]["id"], b=group[-1]["id"])
+    h = STORY_H[lang].format(k=k, a=(k - 1) * PER_STORY + 1, b=k * PER_STORY)
     cards = []
     for i, d in enumerate(group):
         name, col = STORES[d["store"]]
@@ -329,6 +335,7 @@ def build_story(L, k, group):
             f'<span class="go">{t["view_at"].format(s=name)} →</span></div></a>')
     body = (header(here, L) + story_nav(here, L, k) +
             f'<main class="wrap"><div class="head"><h1>{h}</h1><p class="date">{cname} · {DATE[lang]}</p></div>'
+            + (f'<p class="notice">{t["expired"]}</p>' if len(group) < PER_STORY else "") +
             f'<div class="list" id="list">{"".join(cards)}</div>'
             f'<p class="notice">{t["tk_note"].format(d=DATE_SHORT, t=CHECKED)}</p>{join(t)}</main>' + footer(here, L))
     write(page_path(base, "s", str(k)), head(f"{h} · Nookaro {cname}", t["meta"].format(c=cname), here, L["hl"], f"{SITE}/{here}/") + body + tail())

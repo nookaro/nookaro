@@ -2,7 +2,8 @@ name: Nookaro daily
 
 on:
   schedule:
-    - cron: "15 6 * * *"   # 06:15 UTC = 07:15 Amsterdam (winter), 08:15 (summer)
+    - cron: "15 6 * * *"            # morning: new deals, site, Stories, Reel, Instagram
+    - cron: "15 10,13,16,19 * * *"  # intra-day check: remove ended deals, update prices (no Instagram)
   workflow_dispatch:
     inputs:
       publish_instagram:
@@ -57,6 +58,7 @@ jobs:
         env:
           AWIN_FEED_URL: ${{ secrets.AWIN_FEED_URL }}
           SITE_ONLY: ${{ (github.event_name == 'schedule' || inputs.refresh_deals) && '0' || '1' }}
+          PRUNE: ${{ github.event_name == 'schedule' && github.event.schedule != '15 6 * * *' && '1' || '0' }}
         run: python pipeline/daily.py
 
       - name: Deploy to Cloudflare
@@ -68,7 +70,7 @@ jobs:
           command: deploy
 
       - name: Publish Instagram Stories
-        if: ${{ (github.event_name == 'schedule' || inputs.publish_instagram) && env.HAS_IG == 'true' && env.IG_ENABLED == 'true' }}
+        if: ${{ ((github.event_name == 'schedule' && github.event.schedule == '15 6 * * *') || inputs.publish_instagram) && env.HAS_IG == 'true' && env.IG_ENABLED == 'true' }}
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
