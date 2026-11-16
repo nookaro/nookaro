@@ -46,6 +46,8 @@ MIN_PCT, MIN_PRICE = 20, 80        # normal deals
 POP_MIN_PCT, POP_MIN_PRICE = 10, 50  # popular products may have a smaller discount
 STORY_LIMIT = int(os.environ.get("STORIES_PER_DAY") or 0)   # 0 = no limit
 STORY_HISTORY = ROOT / "data" / "story_history.json"        # deals already shown in a Story: slug -> {date, price}
+MIN_STORIES = int(os.environ.get("MIN_STORIES", "10"))
+REPEAT_AFTER_DAYS = 7
 REPEAT_DROP = 0.95   # a deal may return to Stories only if its price fell at least 5% below the price we showed
 
 
@@ -162,10 +164,20 @@ def main():
         if len(grp) < 6:
             break
         order += grp
+    # Joseph 2026-11-16: at least MIN_STORIES Stories a day. If new deals don't fill them, top up with the strongest
+    # deals that are still live and were last shown in a Story at least REPEAT_AFTER_DAYS ago.
+    if len(order) // 6 < MIN_STORIES:
+        cutoff = (dt.date.fromisoformat(date) - dt.timedelta(days=REPEAT_AFTER_DAYS)).isoformat()
+        old_ok = [i for i in t.index if i not in set(order) and not t.at[i, "fresh"] and hist[t.at[i, "slug"]]["date"] <= cutoff]
+        need = MIN_STORIES * 6 - len(order)
+        top = old_ok[:need - need % 6] if len(old_ok) >= need else old_ok[:len(old_ok) - len(old_ok) % 6]
+        order += top
+        if top:
+            print(f"top-up: {len(top) // 6} Stories with deals last shown {REPEAT_AFTER_DAYS}+ days ago")
     story_count = len(order) // 6
     # Then everything else, newest first (date it first appeared in our Stories; new today = today), strongest first within a day.
     # Deal numbers follow this order: Story k = deals 6k-5 .. 6k, and the site lists deals new -> old.
-    seen_on = {i: (date if t.at[i, "fresh"] else hist[t.at[i, "slug"]]["date"]) for i in t.index}
+    seen_on = {i: (date if t.at[i, "fresh"] or i in set(order) else hist[t.at[i, "slug"]]["date"]) for i in t.index}
     rest = [i for i in t.index if i not in set(order)]
     rest.sort(key=lambda i: seen_on[i], reverse=True)   # stable: keeps tier/score order within a day
     order += rest
