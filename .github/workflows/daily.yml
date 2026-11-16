@@ -22,6 +22,9 @@ on:
         description: "Publish the hand-picked Amazon Stories (data/amazon.json) instead of the Coolblue Stories"
         type: boolean
         default: false
+      skip_stories:
+        description: "Skip the first N Stories (already posted today)"
+        default: "0"
       max_stories:
         description: "How many Stories to publish (number, or all)"
         default: "all"
@@ -77,6 +80,8 @@ jobs:
           MAX_STORIES: ${{ inputs.max_stories || 'all' }}
           PUBLISH_REEL: ${{ (github.event_name == 'schedule' || inputs.publish_reel) && '1' || '0' }}
           PUBLISH_AMAZON: ${{ inputs.publish_amazon && '1' || '0' }}
+          SKIP_STORIES: ${{ inputs.skip_stories || '0' }}
+          SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '0' }}
         run: |
           sleep 30
           python pipeline/publish_ig.py
