@@ -82,6 +82,7 @@ jobs:
           PUBLISH_AMAZON: ${{ inputs.publish_amazon && '1' || '0' }}
           SKIP_STORIES: ${{ inputs.skip_stories || '0' }}
           SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '0' }}
+          SHARE_STORY: ${{ github.event_name == 'schedule' && '1' || '0' }}
         run: |
           sleep 30
           python pipeline/publish_ig.py

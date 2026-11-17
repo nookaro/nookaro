@@ -108,6 +108,13 @@ def render_stories():
     print(f"stories: {len(files)} -> {out}")
 
 
+def render_share_story():
+    """Daily 'share Nookaro' Story (bilingual), published after the deal Stories."""
+    sys.path.insert(0, str(ROOT / "social"))
+    import make_share_story
+    make_share_story.main(ROOT / "dist" / "stories" / TODAY, only="nl-en")
+
+
 def render_reel():
     out = ROOT / "dist" / "reels" / TODAY
     sh(sys.executable, "social/make_daily_reel.py", "data/deals.json", str(out.relative_to(ROOT)))
@@ -147,6 +154,7 @@ def main():
         sh(sys.executable, "build.py", "prod")
         render_stories()
         render_amazon_stories()
+        render_share_story()
         render_reel()
         return
     if SITE_ONLY:
@@ -155,6 +163,7 @@ def main():
         sh(sys.executable, "build.py", "prod")
         render_stories()
         render_amazon_stories()
+        render_share_story()
         render_reel()
         return
     feed, df = download_feed()
@@ -163,6 +172,7 @@ def main():
     sh(sys.executable, "build.py", "prod")
     render_stories()
     render_amazon_stories()
+    render_share_story()
     render_reel()
     # raw feeds are large; keep only today's locally (history keeps the prices)
     for f in (ROOT / "data" / "coolblue").glob("*.csv.gz"):

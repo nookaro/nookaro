@@ -70,7 +70,7 @@ def main():
         elif FIXED_STORIES and date <= FIXED_UNTIL:
             limit = min(limit if limit is not None else FIXED_STORIES, FIXED_STORIES)
     skip = int(os.environ.get("SKIP_STORIES") or 0)   # e.g. 2 = start at Story 3 (rest of a day already partly posted)
-    room = (quota.get("config", {}).get("quota_total") or 100) - (quota.get("quota_usage") or 0) - (1 if reel else 0)
+    room = (quota.get("config", {}).get("quota_total") or 100) - (quota.get("quota_usage") or 0) - (1 if reel else 0) - 1
     stories = man["stories"][skip:][:limit][:max(room, 0)]
     print(f"publishing {len(stories)} of {len(man['stories'])} Stories, reel={reel}", flush=True)
     # Instagram shows Stories oldest-first, so Story 1 is published first.
@@ -84,6 +84,12 @@ def main():
         pid = call("POST", f"{user}/media_publish", creation_id=c)["id"]
         print(f"published deal {s['no']}: {s['name']} -> {pid}", flush=True)
         time.sleep(5)
+
+    share = ROOT / "dist" / "stories" / date / "share-nl-en.mp4"
+    if os.environ.get("SHARE_STORY") == "1" and not amazon and share.exists():   # Joseph: every day, after the deals
+        c = call("POST", f"{user}/media", video_url=f"{SITE}/stories/{date}/{share.name}", media_type="STORIES")["id"]
+        wait_ready(c, tries=40, pause=6)
+        print(f"published share story -> {call('POST', f'{user}/media_publish', creation_id=c)['id']}", flush=True)
 
     if reel:
         publish_reel(date, user)

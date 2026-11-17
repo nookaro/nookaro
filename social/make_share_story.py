@@ -77,12 +77,14 @@ def html_bi():
             f'<div class="arrow">↘</div></body></html>')
 
 
-def main(out):
+def main(out, only=None):
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
     track = ROOT / "social" / "audio" / "track.mp3"
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
         for lang, doc in [("nl", html(TEXT["nl"])), ("en", html(TEXT["en"])), ("nl-en", html_bi())]:
+            if only and lang != only:
+                continue
             pg.set_content(doc); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
             img = out / f"share-{lang}.jpg"
             pg.screenshot(path=str(img), type="jpeg", quality=92)
