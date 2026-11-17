@@ -71,7 +71,7 @@ def render_amazon_stories():
         return
     sys.path.insert(0, str(ROOT / "stories"))
     import render_story
-    items = json.loads(src.read_text())["items"]
+    items = [it for it in json.loads(src.read_text())["items"] if it.get("story", True)]   # repeats stay site-only
     groups = [items[i:i + PER_STORY] for i in range(0, len(items), PER_STORY)]
     out = ROOT / "dist" / "stories" / TODAY
     files = render_story.render_amazon(groups, out)

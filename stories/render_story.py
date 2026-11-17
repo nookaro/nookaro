@@ -185,6 +185,10 @@ AMZ_CSS = """
 .ac .nm{font-size:27px;font-weight:800;line-height:1.12;letter-spacing:-.3px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#131925}
 .ac .hk{font-size:24px;font-weight:700;line-height:1.15;margin-top:6px;color:#4a5363;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ac .go{margin-top:auto;font-size:24px;font-weight:900;color:#c45500}
+.more{grid-column:1/-1;min-height:420px;color:#fff;border-radius:32px;border:4px dashed rgba(255,255,255,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:40px}
+.more b{font-size:64px;font-weight:900;letter-spacing:-1.5px}
+.more span{font-size:34px;font-weight:700;opacity:.85}
+.more i{font-style:normal;background:#ff9900;color:#131925;font-weight:900;font-size:44px;padding:16px 36px;border-radius:999px}
 """
 
 def page_amazon(items, story_no, total, url):
@@ -194,6 +198,9 @@ def page_amazon(items, story_no, total, url):
         f'<div class="ct">{CAT_LBL.get(d["cat"], "Deal")}</div><div class="nm">{html.escape(d["name"])}</div>'
         f'<div class="hk">{html.escape(d.get("hook", ""))}</div>'
         f'<div class="go">Bekijk de deal &#8594;</div></div>' for d in items)
+    if len(items) < 6:   # last Story with fewer deals: fill the space with a pointer to all deals
+        cards += ('<div class="more"><b>Nog meer deals?</b><span>Alle Amazon- en Coolblue-deals van vandaag</span>'
+                  '<i>nookaro.com/nl</i></div>')
     return f"""<html><head><meta charset="utf-8"><style>{FONTS}:root{{--bg1:{s['bg1']};--bg2:{s['bg2']};--chip:{s['chip']};--chipInk:{s['chipInk']};--accent:{s['accent']}}}{CSS}{GRID_CSS}{AMZ_CSS}</style></head>
 <body><div class="dots"></div>
 <div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}</div></div>

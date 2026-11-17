@@ -368,7 +368,8 @@ def build_amazon(L):
     if not AMZ or L["lang"] != "nl" or L["country"] != "nl":
         return
     base, items = L["base"], AMZ["items"]
-    groups = [items[i:i + PER_STORY] for i in range(0, len(items), PER_STORY)]
+    st = [it for it in items if it.get("story", True)]
+    groups = [st[i:i + PER_STORY] for i in range(0, len(st), PER_STORY)]
     pages = [("a", "Amazon deals", items)] + [(f"a/{k}", f"Amazon deals · Story {k}", g) for k, g in enumerate(groups, 1)]
     for sub, h, its in pages:
         here = f"{base}/{sub}"
