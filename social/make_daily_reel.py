@@ -10,8 +10,13 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FONTS = ROOT / "stories" / "fonts"
 IMG = ROOT / "data" / "img"
-N_DEALS = 6
-SEC_INTRO, SEC_DEAL, SEC_OUTRO, FADE = 2.0, 1.9, 2.4, 0.35
+N_DEALS = {"nl": 4, "be": 3}   # Joseph 2026-11-17: Reel shows a Netherlands part and a Belgium part, each opened by a flag divider
+SEC_INTRO, SEC_DIV, SEC_DEAL, SEC_OUTRO, FADE = 2.0, 1.3, 1.9, 2.4, 0.35
+FLAG = {
+    "nl": '<svg viewBox="0 0 9 6"><rect width="9" height="6" fill="#21468B"/><rect width="9" height="4" fill="#fff"/><rect width="9" height="2" fill="#AE1C28"/></svg>',
+    "be": '<svg viewBox="0 0 9 6"><rect width="3" height="6" fill="#000"/><rect x="3" width="3" height="6" fill="#FDDA24"/><rect x="6" width="3" height="6" fill="#EF3340"/></svg>',
+}
+COUNTRY = {"nl": "Nederland", "be": "België"}
 
 def b64(p): return base64.b64encode(pathlib.Path(p).read_bytes()).decode()
 FONT_CSS = "".join(f"@font-face{{font-family:Nk;src:url(data:font/otf;base64,{b64(FONTS / f'InterDisplay-{n}.otf')});font-weight:{w}}}"
@@ -52,28 +57,40 @@ body{width:1080px;height:1920px;overflow:hidden;font-family:Nk,sans-serif;color:
 .was{font-size:56px;font-weight:700;color:#8a93a3;text-decoration:line-through;text-decoration-color:#ff5543;text-decoration-thickness:6px}
 .store{position:absolute;top:1610px;left:0;right:0;text-align:center;font-size:44px;font-weight:800}
 .store b{background:#fff;color:#0a5fb4;padding:10px 28px;border-radius:999px;margin-left:12px}
+.bigflag{width:330px;height:220px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 8px #fff,0 30px 60px rgba(0,0,0,.35)}
+.bigflag svg,.cf svg{display:block;width:100%;height:100%}
+.cf{position:absolute;top:212px;right:80px;width:90px;height:60px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 4px #fff}
+.cname{position:absolute;top:212px;left:80px;font-weight:900;font-size:44px;line-height:60px}
 """
 
 def wrap(body):
     return f'<html><head><meta charset="utf-8"><style>{CSS}</style></head><body><div class="dots"></div>{body}</body></html>'
 
-def scenes(deals, date):
+def scenes(groups, date):
+    """groups: [(country, deals)] -> intro, then per country a flag divider and its deals, then outro."""
     d = dt.date.fromisoformat(date)
+    alld = [x for _, g in groups for x in g]
     out = [wrap(f'<div class="logo">{ICON}Nookaro</div><div class="center"><div class="mid">{DAYS[d.weekday()]} {d.day} {MONTHS[d.month - 1]}</div>'
-                f'<div class="big">Deals van vandaag</div><div class="pill">Tot -{max(x["off"] for x in deals)}% korting</div></div>'
+                f'<div class="big">Deals van vandaag</div><div class="pill">Tot -{max(x["off"] for x in alld)}% korting</div>'
+                f'<div class="mid">🇳🇱 Nederland · 🇧🇪 België</div></div>'
                 f'<div class="adv"><span>#adv · affiliate links</span></div>')]
-    for x in deals:
-        img = f'<img src="data:image/jpeg;base64,{b64(IMG / x["image"])}">' if x.get("image") and (IMG / x["image"]).exists() else ""
-        tag = {"undamaged": "Tweedekans · onbeschadigd", "like_new": "Tweedekans · als nieuw", "dag": "Dagdeal"}.get(x.get("condition"), "")
-        out.append(wrap(f'<div class="logo">{ICON}Nookaro</div><div class="card"><div class="ph">{img}</div><div class="no">{x["id"]}</div>'
-                        f'<div class="pct">-{x["off"]}%</div>{f"<div class=tag>{tag}</div>" if tag else ""}'
-                        f'<div class="info"><div class="brand">{html.escape(x["brand"])}</div><div class="name">{html.escape(x["name"])}</div>'
-                        f'<div class="pr"><div class="now">€{euro(x["price"])}</div><div class="was">€{euro(x["was"])}</div></div></div></div>'
-                        f'<div class="store">bij<b>Coolblue</b></div><div class="adv"><span>#adv · affiliate link</span></div>'))
+    kinds = []
+    for cc, deals in groups:
+        out.append(wrap(f'<div class="logo">{ICON}Nookaro</div><div class="center"><div class="bigflag">{FLAG[cc]}</div>'
+                        f'<div class="big">{COUNTRY[cc]}</div><div class="white">nookaro.com/{cc}</div></div>'
+                        f'<div class="adv"><span>#adv · affiliate links</span></div>')); kinds.append("div")
+        for x in deals:
+            img = f'<img src="data:image/jpeg;base64,{b64(IMG / x["image"])}">' if x.get("image") and (IMG / x["image"]).exists() else ""
+            tag = {"undamaged": "Tweedekans · onbeschadigd", "like_new": "Tweedekans · als nieuw", "dag": "Dagdeal"}.get(x.get("condition"), "")
+            out.append(wrap(f'<div class="cname">{COUNTRY[cc]}</div><div class="cf">{FLAG[cc]}</div><div class="card"><div class="ph">{img}</div><div class="no">{x["id"]}</div>'
+                            f'<div class="pct">-{x["off"]}%</div>{f"<div class=tag>{tag}</div>" if tag else ""}'
+                            f'<div class="info"><div class="brand">{html.escape(x["brand"] or "")}</div><div class="name">{html.escape(x["name"])}</div>'
+                            f'<div class="pr"><div class="now">€{euro(x["price"])}</div><div class="was">€{euro(x["was"])}</div></div></div></div>'
+                            f'<div class="store">bij<b>Coolblue{".be" if cc == "be" else ""}</b></div><div class="adv"><span>#adv · affiliate link</span></div>')); kinds.append("deal")
     out.append(wrap(f'<div class="logo">{ICON}Nookaro</div><div class="center"><div class="big">Alle deals: link in bio</div>'
-                    f'<div class="white">nookaro.com/nl</div><div class="mid">Elke dag nieuwe deals 🔔<br>Volg @nookaro.deals</div></div>'
+                    f'<div class="white">nookaro.com</div><div class="mid">🇳🇱 /nl · 🇧🇪 /be<br>Elke dag nieuwe deals 🔔<br>Volg @nookaro.deals</div></div>'
                     f'<div class="adv"><span>#adv · affiliate links</span></div>'))
-    return out
+    return out, ["intro"] + kinds + ["outro"]
 
 def find_audio():
     for ext in ("mp3", "m4a", "aac", "wav"):
@@ -84,17 +101,20 @@ def find_audio():
 
 def main(deals_json, out_dir):
     data = json.loads(pathlib.Path(deals_json).read_text())
-    deals = [d for d in data["deals"] if d.get("country", "nl") == "nl"][:N_DEALS]
+    groups = [(cc, [d for d in data["deals"] if d.get("country", "nl") == cc][:n]) for cc, n in N_DEALS.items()]
+    groups = [(cc, g) for cc, g in groups if g]
+    deals = [x for _, g in groups for x in g]
     out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     frames = []
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
-        for i, h in enumerate(scenes(deals, data["date"])):
+        pages, kinds = scenes(groups, data["date"])
+        for i, h in enumerate(pages):
             pg.set_content(h); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(120)
             f = out / f"frame-{i:02d}.png"; pg.screenshot(path=str(f)); frames.append(f)
         b.close()
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(frames[1]), "-q:v", "3", str(out / "cover.jpg")], check=True)
-    durs = [SEC_INTRO] + [SEC_DEAL] * len(deals) + [SEC_OUTRO]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(frames[kinds.index("deal")]), "-q:v", "3", str(out / "cover.jpg")], check=True)
+    durs = [{"intro": SEC_INTRO, "div": SEC_DIV, "deal": SEC_DEAL, "outro": SEC_OUTRO}[k] for k in kinds]
     args = ["ffmpeg", "-y", "-loglevel", "error"]
     for f, d in zip(frames, durs):
         args += ["-loop", "1", "-framerate", "30", "-t", f"{d + FADE:.2f}", "-i", str(f)]
@@ -117,13 +137,17 @@ def main(deals_json, out_dir):
     subprocess.run(args, check=True)
     for f in frames:
         f.unlink()
-    caption = (f"Deals van vandaag 🔥 Tot -{max(x['off'] for x in deals)}% korting bij Coolblue\n\n"
-               + "\n".join(f"{x['id']}. {x['name']}: €{euro(x['price'])} (was €{euro(x['was'])})" for x in deals)
-               + "\n\nAlle deals en links: link in bio 👉 nookaro.com/nl\n"
+    lines = []
+    for cc, g in groups:
+        lines.append(f"\n{'🇳🇱' if cc == 'nl' else '🇧🇪'} {COUNTRY[cc]} · nookaro.com/{cc}")
+        lines += [f"{x['id']}. {x['name']}: €{euro(x['price'])} (was €{euro(x['was'])})" for x in g]
+    caption = (f"Deals van vandaag 🔥 Tot -{max(x['off'] for x in deals)}% korting bij Coolblue\n"
+               + "\n".join(lines)
+               + "\n\nAlle deals en links: link in bio 👉 nookaro.com\n"
                + ("Tweedekans = teruggestuurd of uitgepakt product, gecontroleerd door Coolblue. " if any(x.get("kind", "tk") == "tk" for x in deals) else "")
                + "Korting t.o.v. de nieuwprijs of van-prijs bij Coolblue. Prijzen kunnen wijzigen.\n\n"
-               "🇬🇧 Today's best deals. All links in our bio.\n\n"
-               "#adv #deals #korting #aanbieding #dealsvandaag #coolblue #tweedekans #besparen")
+               "🇬🇧 Today's best deals in the Netherlands and Belgium. All links in our bio.\n\n"
+               "#adv #deals #korting #aanbieding #dealsvandaag #coolblue #besparen #belgie #nederland")
     (out / "caption.txt").write_text(caption, encoding="utf-8")
     print(f"reel: {out / 'reel.mp4'} ({total:.1f}s, audio={'track' if audio else 'silent'})")
 
