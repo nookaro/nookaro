@@ -49,7 +49,7 @@ STRONG_PCT, STRONG_SAVE = 25, 60   # always first
 MIN_PCT, MIN_PRICE = 20, 80        # normal deals
 POP_MIN_PCT, POP_MIN_PRICE = 10, 50  # popular products may have a smaller discount
 # Stories per country per day (fresh deals only; the feeds have 1000+ deals, far more than anyone swipes through).
-STORY_MAX = {"nl": int(os.environ.get("STORIES_NL") or 15), "be": int(os.environ.get("STORIES_BE") or 5)}
+STORY_MAX = {"nl": int(os.environ.get("STORIES_NL") or 10), "be": int(os.environ.get("STORIES_BE") or 3)}   # Joseph 2026-11-17: 10 NL + 3 BE
 POP_REVIEWS, POP_RATING = 100, 8.5   # real popularity from Coolblue: many reviews and a high score
 STORY_HISTORY = ROOT / "data" / "story_history.json"        # deals already shown in a Story: slug -> {date, price}
 MIN_STORIES = int(os.environ.get("MIN_STORIES", "10"))
@@ -244,6 +244,8 @@ def main():
             "condition": r.cond, "image": None, "image_url": url,
             "link": f"{r.aw_deep_link}&clickref=web", "story_link": f"{r.aw_deep_link}&clickref=ig-story",
         })
+    for d in deals[:story_count * 6]:   # Awin clickref per Story (ig-s1, ig-s2, ...) shows which Story numbers bring clicks and sales
+        d["story_link"] = d["story_link"].replace("clickref=ig-story", f"clickref=ig-s{(d['id'] - 1) // 6 + 1}")
     fetch_images(deals)
     for d in deals[:story_count * 6]:
         hist[d["slug"]] = {"date": date, "price": d["price"]}
