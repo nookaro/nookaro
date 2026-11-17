@@ -71,8 +71,17 @@ def main():
             limit = min(limit if limit is not None else FIXED_STORIES, FIXED_STORIES)
     skip = int(os.environ.get("SKIP_STORIES") or 0)   # e.g. 2 = start at Story 3 (rest of a day already partly posted)
     room = (quota.get("config", {}).get("quota_total") or 100) - (quota.get("quota_usage") or 0) - (1 if reel else 0) - 1
-    stories = man["stories"][skip:][:limit][:max(room, 0)]
-    print(f"publishing {len(stories)} of {len(man['stories'])} Stories, reel={reel}", flush=True)
+    # Joseph 2026-11-17: some Stories may go out early (ONLY_STORIES="1,11"); data/ig_published.json remembers
+    # which Story numbers were already posted per date so the morning run never posts them twice.
+    pub_file = ROOT / "data" / "ig_published.json"
+    published = json.loads(pub_file.read_text() or "{}") if pub_file.exists() else {}
+    done = set(published.get(f"{date}{'-amazon' if amazon else ''}", []))
+    only = {int(x) for x in (os.environ.get("ONLY_STORIES") or "").replace(" ", "").split(",") if x}
+    pool = [s for s in man["stories"] if s["no"] not in done and (not only or s["no"] in only)]
+    if only:
+        limit, reel = None, False
+    stories = pool[skip:][:limit][:max(room, 0)]
+    print(f"publishing {len(stories)} of {len(man['stories'])} Stories (already posted: {sorted(done) or 'none'}), reel={reel}", flush=True)
     share_on = os.environ.get("SHARE_STORY") == "1"
     if share_on and amazon:   # manual Amazon run: share Story first, then the Amazon deals
         publish_share(date, user)
@@ -86,6 +95,8 @@ def main():
             wait_ready(c)
         pid = call("POST", f"{user}/media_publish", creation_id=c)["id"]
         print(f"published deal {s['no']}: {s['name']} -> {pid}", flush=True)
+        done.add(s["no"]); published[f"{date}{'-amazon' if amazon else ''}"] = sorted(done)
+        pub_file.write_text(json.dumps(published, indent=1))
         time.sleep(5)
 
     if share_on and not amazon:   # Joseph: once a day, after the morning deal Stories

@@ -32,6 +32,9 @@ on:
       max_stories:
         description: "How many Stories to publish (number, or all)"
         default: "all"
+      only_stories:
+        description: "Publish only these Story numbers now, e.g. 1,11 (no Reel); the morning run skips them"
+        default: ""
 
 permissions:
   contents: write
@@ -85,6 +88,7 @@ jobs:
           PUBLISH_REEL: ${{ (github.event_name == 'schedule' || inputs.publish_reel) && '1' || '0' }}
           PUBLISH_AMAZON: ${{ inputs.publish_amazon && '1' || '0' }}
           SKIP_STORIES: ${{ inputs.skip_stories || '0' }}
+          ONLY_STORIES: ${{ inputs.only_stories || '' }}
           SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '0' }}
           SHARE_STORY: ${{ (github.event_name == 'schedule' || inputs.share_story) && '1' || '0' }}
         run: |
@@ -96,7 +100,7 @@ jobs:
         run: |
           git config user.name "nookaro-bot"
           git config user.email "deals@nookaro.com"
-          git add data/history data/deals.json data/story_history.json
+          touch data/ig_published.json && git add data/history data/deals.json data/story_history.json data/ig_published.json
           git commit -m "Daily deals $(date -u +%F)" || echo "nothing to commit"
           git pull --rebase --autostash || true
           git push
