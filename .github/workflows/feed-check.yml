@@ -1,0 +1,23 @@
+name: Feed check (read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      secret_name:
+        description: "Which secret to test: AWIN_FEED_URL_NEW or AWIN_FEED_URL"
+        default: "AWIN_FEED_URL_NEW"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q pandas==2.2.3
+      - name: Check feed columns
+        env:
+          FEED_URL: ${{ inputs.secret_name == 'AWIN_FEED_URL' && secrets.AWIN_FEED_URL || secrets.AWIN_FEED_URL_NEW }}
+        run: python pipeline/feed_check.py
