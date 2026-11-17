@@ -85,7 +85,7 @@ def write_outputs(date, deals, checked, story_count):
     (ROOT / "data" / "deals.json").write_text(json.dumps(out, indent=1, ensure_ascii=False))
     imgdir = ROOT / "data" / "img"
     badge = {"undamaged": "Tweedekans · onbeschadigd", "like_new": "Tweedekans · als nieuw"}
-    stories = [dict(store="coolblue", slug=f"coolblue-{d['slug']}", brand=d["brand"], name=d["name"], price=d["price"],
+    stories = [dict(id=d["id"], store="coolblue", slug=f"coolblue-{d['slug']}", brand=d["brand"], name=d["name"], price=d["price"],
                     old_price=d["was"], old_label="Nieuwprijs", badge=badge[d["condition"]],
                     image=str(imgdir / d["image"]) if d["image"] else None, link=d["story_link"])
                for d in deals]
@@ -120,9 +120,8 @@ def prune(feed):
             changed += 1
             d.update(price=float(r.search_price), was=float(r.base_price), off=off)
         keep.append(d)
-    data["deals"] = keep
-    data["checked"] = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("%H:%M")
-    (ROOT / "data" / "deals.json").write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    write_outputs(data["date"], keep, dt.datetime.now(ZoneInfo("Europe/Amsterdam")).strftime("%H:%M"),
+                  data.get("story_count", len(keep) // 6))
     print(f"prune: {len(keep)} deals still live, {len(gone)} ended and removed, {changed} prices updated")
 
 

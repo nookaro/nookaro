@@ -87,11 +87,15 @@ def render_stories():
     sys.path.insert(0, str(ROOT / "stories"))
     import render_story
     deals = json.loads((ROOT / "stories" / f"deals-{TODAY}.json").read_text())
-    deals = deals[:json.loads((ROOT / "data" / "deals.json").read_text()).get("story_count", 10**6) * PER_STORY]
+    n = json.loads((ROOT / "data" / "deals.json").read_text()).get("story_count", 10**6)
+    # Story k = deal numbers 6k-5..6k; a deal that ended during the day drops out, the others keep their place
+    by_story = {}
     for i, d in enumerate(deals, 1):
-        d["deal_no"] = i
-    groups = [deals[i:i + PER_STORY] for i in range(0, len(deals), PER_STORY)]
-    groups = [g for g in groups if len(g) == PER_STORY][:STORIES_PER_DAY]
+        d["deal_no"] = d.get("id", i)
+        k = (d["deal_no"] - 1) // PER_STORY + 1
+        if k <= n:
+            by_story.setdefault(k, []).append(d)
+    groups = [by_story[k] for k in sorted(by_story) if by_story[k]][:STORIES_PER_DAY]
     out = ROOT / "dist" / "stories" / TODAY
     files = render_story.render_grids(groups, out, note="Tweedekans · onbeschadigd of als nieuw · korting t.o.v. nieuwprijs")
     for f in files:
