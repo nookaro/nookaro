@@ -73,6 +73,9 @@ def main():
     room = (quota.get("config", {}).get("quota_total") or 100) - (quota.get("quota_usage") or 0) - (1 if reel else 0) - 1
     stories = man["stories"][skip:][:limit][:max(room, 0)]
     print(f"publishing {len(stories)} of {len(man['stories'])} Stories, reel={reel}", flush=True)
+    share_on = os.environ.get("SHARE_STORY") == "1"
+    if share_on and amazon:   # manual Amazon run: share Story first, then the Amazon deals
+        publish_share(date, user)
     # Instagram shows Stories oldest-first, so Story 1 is published first.
     for s in stories:
         if s.get("video"):   # video Stories stay on screen ~12 s instead of ~5 s for a photo
@@ -85,14 +88,20 @@ def main():
         print(f"published deal {s['no']}: {s['name']} -> {pid}", flush=True)
         time.sleep(5)
 
-    share = ROOT / "dist" / "stories" / date / "share-nl-en.mp4"
-    if os.environ.get("SHARE_STORY") == "1" and not amazon and share.exists():   # Joseph: every day, after the deals
-        c = call("POST", f"{user}/media", video_url=f"{SITE}/stories/{date}/{share.name}", media_type="STORIES")["id"]
-        wait_ready(c, tries=40, pause=6)
-        print(f"published share story -> {call('POST', f'{user}/media_publish', creation_id=c)['id']}", flush=True)
+    if share_on and not amazon:   # Joseph: once a day, after the morning deal Stories
+        publish_share(date, user)
 
     if reel:
         publish_reel(date, user)
+
+
+def publish_share(date, user):
+    share = ROOT / "dist" / "stories" / date / "share-nl-en.mp4"
+    if not share.exists():
+        print("no share story for", date); return
+    c = call("POST", f"{user}/media", video_url=f"{SITE}/stories/{date}/{share.name}", media_type="STORIES")["id"]
+    wait_ready(c, tries=40, pause=6)
+    print(f"published share story -> {call('POST', f'{user}/media_publish', creation_id=c)['id']}", flush=True)
 
 
 def publish_reel(date, user):
