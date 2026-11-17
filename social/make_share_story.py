@@ -1,6 +1,6 @@
 """'Share Nookaro' Story (Dutch + English): asks followers to share the account with friends.
 
-python3 social/make_share_story.py out_dir   -> share-nl.jpg/.mp4, share-en.jpg/.mp4 (12 s video with the Reel track)
+python3 social/make_share_story.py out_dir   -> share-nl, share-en and share-nl-en (bilingual) .jpg/.mp4 (12 s video with the Reel track)
 """
 import pathlib, subprocess, sys
 from playwright.sync_api import sync_playwright
@@ -50,13 +50,40 @@ def html(t):
             f'<div class="foot">{t["foot"]}</div><div class="ty">{t["thanks"]}</div><div class="arrow">↘</div></body></html>')
 
 
+BI_CSS = """
+.wrap{top:300px;gap:26px}
+h1{font-size:92px}
+.en{font-weight:700;font-size:44px;line-height:1.15;opacity:.85;font-style:italic;margin-top:-12px}
+.sub{font-size:38px}
+.card{gap:22px;padding:34px 40px}
+.st{font-size:36px;align-items:flex-start}
+.st i{width:62px;height:62px;font-size:34px}
+.st small{display:block;font-size:28px;font-weight:600;color:#6b7484;margin-top:4px}
+.handle{font-size:54px;padding:20px 44px;margin-top:8px}
+.foot{bottom:200px;font-size:34px}.ty{bottom:130px;font-size:40px}
+"""
+
+
+def html_bi():
+    nl, en = TEXT["nl"], TEXT["en"]
+    steps = "".join(f'<div class="st"><i>{i}</i><span>{a}<small>{b}</small></span></div>'
+                    for i, (a, b) in enumerate(zip(nl["steps"], [x.replace("<b>", "").replace("</b>", "") for x in en["steps"]]), 1))
+    return (f'<html><head><meta charset="utf-8"><style>{FONTS}{CSS}{BI_CSS}</style></head><body><div class="dots"></div>'
+            f'<div class="logo">{ICON}Nookaro</div><div class="wrap"><div class="k">{nl["kicker"]} · {en["kicker"]}</div>'
+            f'<h1>{nl["h"]}</h1><div class="en">{en["h"]}</div>'
+            f'<div class="sub">Deel @nookaro.deals met een vriend of in je Story. · Share it with a friend or in your Story.</div>'
+            f'<div class="card">{steps}</div><div class="handle">@nookaro.deals</div></div>'
+            f'<div class="foot">Elke dag nieuwe deals · New deals every day</div><div class="ty">Bedankt! · Thank you! 💛</div>'
+            f'<div class="arrow">↘</div></body></html>')
+
+
 def main(out):
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True)
     track = ROOT / "social" / "audio" / "track.mp3"
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
-        for lang, t in TEXT.items():
-            pg.set_content(html(t)); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
+        for lang, doc in [("nl", html(TEXT["nl"])), ("en", html(TEXT["en"])), ("nl-en", html_bi())]:
+            pg.set_content(doc); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)
             img = out / f"share-{lang}.jpg"
             pg.screenshot(path=str(img), type="jpeg", quality=92)
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", "12", "-i", str(img),
