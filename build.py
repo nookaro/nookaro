@@ -86,7 +86,7 @@ SEARCH = {
 }
 def search_text(d):
     words = [d["name"], d.get("brand", ""), d["store"]] + [CAT_NAME[l][d["cat"]] for l in CAT_NAME]
-    return esc(" ".join(w for w in words if w).lower())
+    return esc(" ".join(str(w) for w in words if isinstance(w, str) and w).lower())
 
 
 # ---------- UI strings ----------
@@ -102,7 +102,7 @@ T = {
   "join_h": "Never miss a deal", "join_p": "Follow our WhatsApp channel: the 5 best deals every day, no spam.", "join_b": "WhatsApp channel (coming soon)",
   "back": "← All deals", "ad": "<b>Advertising</b> · contains affiliate links",
   "foot": "Nookaro earns a small commission when you buy through our links, at no extra cost to you. As an Amazon Associate we earn from qualifying purchases. Prices were checked at the time shown and may change.",
-  "info": "About Nookaro", "nav_deals": "Deals", "home": "Nookaro home", "none": "No deals for this country yet. We are connecting partner stores; check back soon or follow us on Instagram.", "tk_note": "<b>Second chance</b> = a returned or unpacked product, checked by Coolblue. The discount is against Coolblue's current new price. Prices checked on {d} at {t}.", "was_lbl": "New price", "cond_undamaged": "Second chance · undamaged", "cond_like_new": "Second chance · like new", "view_at": "View at {s}", "save": "You save {v}",
+  "info": "About Nookaro", "nav_deals": "Deals", "home": "Nookaro home", "none": "No deals for this country yet. We are connecting partner stores; check back soon or follow us on Instagram.", "tk_note": "<b>Second chance</b> = a returned or unpacked product, checked by Coolblue. The discount is against Coolblue's current new price. For sales and deals of the day the discount is against Coolblue's regular (was) price. Prices checked on {d} at {t}.", "was_lbl": "New price", "cond_undamaged": "Second chance · undamaged", "cond_like_new": "Second chance · like new", "cond_new": "Sale", "cond_dag": "Deal of the day", "was_lbl_new": "Regular price", "view_at": "View at {s}", "save": "You save {v}",
  },
  "nl": {
   "title": "Deals van vandaag", "meta": "Elke dag de beste gecontroleerde deals van bol, Amazon en Coolblue in {c}.",
@@ -115,7 +115,7 @@ T = {
   "join_h": "Mis geen enkele deal", "join_p": "Volg ons WhatsApp-kanaal: elke dag de 5 beste deals, geen spam.", "join_b": "WhatsApp-kanaal (binnenkort)",
   "back": "← Alle deals", "ad": "<b>Advertentie</b> · bevat affiliate-links",
   "foot": "Nookaro verdient een kleine commissie als je via onze links koopt. Jij betaalt niets extra. Als Amazon-partner verdienen wij aan kwalificerende aankopen. Prijzen zijn gecontroleerd op het genoemde tijdstip en kunnen daarna wijzigen.",
-  "info": "Over Nookaro", "nav_deals": "Deals", "home": "Nookaro home", "none": "Nog geen deals voor dit land. We zijn winkelpartners aan het aansluiten; kijk binnenkort weer of volg ons op Instagram.", "tk_note": "<b>Tweedekans</b> = een teruggestuurd of uitgepakt product, gecontroleerd door Coolblue. De korting is t.o.v. de huidige nieuwprijs bij Coolblue. Prijzen gecontroleerd op {d} om {t}.", "was_lbl": "Nieuwprijs", "cond_undamaged": "Tweedekans · onbeschadigd", "cond_like_new": "Tweedekans · als nieuw", "view_at": "Bekijk bij {s}", "save": "Je bespaart {v}",
+  "info": "Over Nookaro", "nav_deals": "Deals", "home": "Nookaro home", "none": "Nog geen deals voor dit land. We zijn winkelpartners aan het aansluiten; kijk binnenkort weer of volg ons op Instagram.", "tk_note": "<b>Tweedekans</b> = een teruggestuurd of uitgepakt product, gecontroleerd door Coolblue. De korting is t.o.v. de huidige nieuwprijs bij Coolblue. Bij aanbiedingen en dagdeals is de korting t.o.v. de van-prijs bij Coolblue. Prijzen gecontroleerd op {d} om {t}.", "was_lbl": "Nieuwprijs", "cond_undamaged": "Tweedekans · onbeschadigd", "cond_like_new": "Tweedekans · als nieuw", "cond_new": "Aanbieding", "cond_dag": "Dagdeal", "was_lbl_new": "Van-prijs", "view_at": "Bekijk bij {s}", "save": "Je bespaart {v}",
  },
  "fr": {
   "title": "Les bons plans du jour", "meta": "Chaque jour les meilleurs bons plans vérifiés en {c}.",
@@ -128,7 +128,7 @@ T = {
   "join_h": "Ne ratez aucun bon plan", "join_p": "Suivez notre chaîne WhatsApp : chaque jour les 5 meilleurs bons plans, sans spam.", "join_b": "Chaîne WhatsApp (bientôt)",
   "back": "← Tous les bons plans", "ad": "<b>Publicité</b> · contient des liens affiliés",
   "foot": "Nookaro touche une petite commission si vous achetez via nos liens, sans surcoût pour vous. En tant que partenaire Amazon, nous percevons une rémunération sur les achats remplissant les conditions requises. Les prix sont vérifiés à l'heure indiquée et peuvent changer ensuite.",
-  "info": "À propos de Nookaro", "nav_deals": "Bons plans", "home": "Accueil Nookaro", "none": "Pas encore de bons plans pour ce pays. Nous ajoutons des boutiques partenaires ; revenez bientôt ou suivez-nous sur Instagram.", "tk_note": "<b>Seconde chance</b> = produit retourné ou déballé, contrôlé par Coolblue. La réduction est calculée sur le prix neuf actuel chez Coolblue. Prix vérifiés le {d} à {t}.", "was_lbl": "Prix neuf", "cond_undamaged": "Seconde chance · intact", "cond_like_new": "Seconde chance · comme neuf", "view_at": "Voir chez {s}", "save": "Vous économisez {v}",
+  "info": "À propos de Nookaro", "nav_deals": "Bons plans", "home": "Accueil Nookaro", "none": "Pas encore de bons plans pour ce pays. Nous ajoutons des boutiques partenaires ; revenez bientôt ou suivez-nous sur Instagram.", "tk_note": "<b>Seconde chance</b> = produit retourné ou déballé, contrôlé par Coolblue. La réduction est calculée sur le prix neuf actuel chez Coolblue. Pour les promos et offres du jour, la réduction est calculée sur le prix habituel chez Coolblue. Prix vérifiés le {d} à {t}.", "was_lbl": "Prix neuf", "cond_undamaged": "Seconde chance · intact", "cond_like_new": "Seconde chance · comme neuf", "cond_new": "Promo", "cond_dag": "Offre du jour", "was_lbl_new": "Prix habituel", "view_at": "Voir chez {s}", "save": "Vous économisez {v}",
  },
  "de": {
   "title": "Deals des Tages", "meta": "Jeden Tag die besten geprüften Angebote in {c}.",
@@ -141,7 +141,7 @@ T = {
   "join_h": "Keinen Deal verpassen", "join_p": "Folge unserem WhatsApp-Kanal: täglich die 5 besten Deals, kein Spam.", "join_b": "WhatsApp-Kanal (bald)",
   "back": "← Alle Deals", "ad": "<b>Werbung</b> · enthält Affiliate-Links",
   "foot": "Nookaro erhält eine kleine Provision, wenn du über unsere Links kaufst. Für dich entstehen keine Mehrkosten. Als Amazon-Partner verdienen wir an qualifizierten Verkäufen. Preise wurden zum angegebenen Zeitpunkt geprüft und können sich danach ändern.",
-  "info": "Über Nookaro", "nav_deals": "Deals", "home": "Nookaro Startseite", "none": "Noch keine Deals für dieses Land. Wir binden gerade Partnershops an; schau bald wieder vorbei oder folge uns auf Instagram.", "tk_note": "<b>Zweite Chance</b> = zurückgeschickter oder ausgepackter Artikel, von Coolblue geprüft. Der Rabatt bezieht sich auf den aktuellen Neupreis bei Coolblue. Preise geprüft am {d} um {t}.", "was_lbl": "Neupreis", "cond_undamaged": "Zweite Chance · unbeschädigt", "cond_like_new": "Zweite Chance · wie neu", "view_at": "Bei {s} ansehen", "save": "Du sparst {v}",
+  "info": "Über Nookaro", "nav_deals": "Deals", "home": "Nookaro Startseite", "none": "Noch keine Deals für dieses Land. Wir binden gerade Partnershops an; schau bald wieder vorbei oder folge uns auf Instagram.", "tk_note": "<b>Zweite Chance</b> = zurückgeschickter oder ausgepackter Artikel, von Coolblue geprüft. Der Rabatt bezieht sich auf den aktuellen Neupreis bei Coolblue. Bei Angeboten und Tagesdeals bezieht sich der Rabatt auf den Normalpreis bei Coolblue. Preise geprüft am {d} um {t}.", "was_lbl": "Neupreis", "cond_undamaged": "Zweite Chance · unbeschädigt", "cond_like_new": "Zweite Chance · wie neu", "cond_new": "Angebot", "cond_dag": "Tagesdeal", "was_lbl_new": "Normalpreis", "view_at": "Bei {s} ansehen", "save": "Du sparst {v}",
  },
 }
 INFO = {
@@ -304,7 +304,7 @@ def story_groups(L):
         k = (d["id"] - 1) // PER_STORY + 1
         if k <= n:
             groups.setdefault(k, []).append(d)
-    return [groups.get(k, []) for k in range(1, (max(groups) if groups else 0) + 1)][:STORIES_PER_DAY]
+    return sorted(groups.items())[:STORIES_PER_DAY]   # [(Story number, deals)]; NL and BE Stories share one numbering
 
 
 def story_nav(here, L, cur=0):
@@ -441,6 +441,7 @@ def join(t):
 
 
 def build_deal(L, d):
+    wl = T[L["lang"]]["was_lbl" if d.get("kind", "tk") == "tk" else "was_lbl_new"]
     lang, t, base = L["lang"], T[L["lang"]], L["base"]
     here = f"{base}/deal/{d['id']}"
     cname = COUNTRY_NAME[L["country"]][lang]
@@ -449,8 +450,8 @@ def build_deal(L, d):
     body = (header(here, L, f"deal/{d['id']}") + f'<main class="wrap"><a class="back" href="{link(here, base)}">{t["back"]}</a>'
             f'<article class="detail" style="--s:var({col})"><span class="store">{t["cond_" + d["condition"]]} · {CAT_NAME[lang][d["cat"]]}</span>'
             f'<h1>{esc(d["name"])}</h1><p class="small" style="margin:0">{t["checked_full"].format(d=DATE_SHORT, t=CHECKED)} · {t["ad"]}</p>'
-            f'{thumb(here, d, "hero")}<div class="row"><span class="was" title="{t["was_lbl"]}">{money(d["was"], lang)}</span>'
-            f'<span class="now">{money(now_price(d), lang)}</span><span class="off">-{d["off"]}%</span><span class="small">{t["was_lbl"]}: {money(d["was"], lang)} · {save}</span></div>'
+            f'{thumb(here, d, "hero")}<div class="row"><span class="was" title="{wl}">{money(d["was"], lang)}</span>'
+            f'<span class="now">{money(now_price(d), lang)}</span><span class="off">-{d["off"]}%</span><span class="small">{wl}: {money(d["was"], lang)} · {save}</span></div>'
             f'<div class="stores"><a class="st best" href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
             f'<span class="nm"><i class="dot" style="background:var({col})"></i>{sname}</span>'
             f'<span class="pr">{money(now_price(d), lang)}</span><span class="go">{t["view_at"].format(s=sname)}</span></a></div>'
@@ -539,7 +540,7 @@ if __name__ == "__main__":
         build_info(L)
         for d in deals_for(L):
             build_deal(L, d)
-        for k, g in enumerate(story_groups(L), 1):
+        for k, g in story_groups(L):
             build_story(L, k, g)
         build_amazon(L)
     build_root()

@@ -44,6 +44,9 @@ def update_history(df):
     """Compact daily price history: one row per product, condition and day."""
     hist = ROOT / "data" / "history" / "coolblue.csv.gz"
     hist.parent.mkdir(parents=True, exist_ok=True)
+    df = df[df.data_feed_id.isin([95895, 95830, 95932, 95941, 95840])].copy()   # Coolblue NL + BE feeds with an old price
+    an = df.data_feed_id == 95830
+    df.loc[an, "base_price"] = pd.to_numeric(df.loc[an, "custom_5"], errors="coerce")   # NL Aanbiedingen: old price is custom_5
     today = df[["merchant_product_id", "condition", "search_price", "base_price", "data_feed_id"]].copy()
     today.insert(0, "date", TODAY)
     if hist.exists():
@@ -95,14 +98,16 @@ def render_stories():
         k = (d["deal_no"] - 1) // PER_STORY + 1
         if k <= n:
             by_story.setdefault(k, []).append(d)
-    groups = [by_story[k] for k in sorted(by_story) if by_story[k]][:STORIES_PER_DAY]
+    nums = [k for k in sorted(by_story) if by_story[k]][:STORIES_PER_DAY]
+    groups = [by_story[k] for k in nums]
     out = ROOT / "dist" / "stories" / TODAY
-    files = render_story.render_grids(groups, out, note="Tweedekans · onbeschadigd of als nieuw · korting t.o.v. nieuwprijs")
+    files = render_story.render_grids(groups, out, nums=nums)
     for f in files:
         story_video(f)
-    manifest = [{"no": k, "file": f.name, "video": f.with_suffix(".mp4").name, "link": f"https://nookaro.com/nl/s/{k}/",
-                 "name": f"deals {g[0]['deal_no']}-{g[-1]['deal_no']}", "deals": [d["name"] for d in g]}
-                for k, (g, f) in enumerate(zip(groups, files), 1)]
+    manifest = [{"no": k, "file": f.name, "video": f.with_suffix(".mp4").name, "country": g[0].get("country", "nl"),
+                 "link": f"https://nookaro.com/{g[0].get('country', 'nl')}/s/{n}/",
+                 "name": f"{g[0].get('country', 'nl').upper()} deals {g[0]['deal_no']}-{g[-1]['deal_no']}", "deals": [d["name"] for d in g]}
+                for k, (n, g, f) in enumerate(zip(nums, groups, files), 1)]
     (out / "stories.json").write_text(json.dumps({"date": TODAY, "stories": manifest}, indent=1, ensure_ascii=False))
     write_kit(manifest)
     print(f"stories: {len(files)} -> {out}")

@@ -64,7 +64,7 @@ def scenes(deals, date):
                 f'<div class="adv"><span>#adv · affiliate links</span></div>')]
     for x in deals:
         img = f'<img src="data:image/jpeg;base64,{b64(IMG / x["image"])}">' if x.get("image") and (IMG / x["image"]).exists() else ""
-        tag = {"undamaged": "Tweedekans · onbeschadigd", "like_new": "Tweedekans · als nieuw"}.get(x.get("condition"), "")
+        tag = {"undamaged": "Tweedekans · onbeschadigd", "like_new": "Tweedekans · als nieuw", "dag": "Dagdeal"}.get(x.get("condition"), "")
         out.append(wrap(f'<div class="logo">{ICON}Nookaro</div><div class="card"><div class="ph">{img}</div><div class="no">{x["id"]}</div>'
                         f'<div class="pct">-{x["off"]}%</div>{f"<div class=tag>{tag}</div>" if tag else ""}'
                         f'<div class="info"><div class="brand">{html.escape(x["brand"])}</div><div class="name">{html.escape(x["name"])}</div>'
@@ -84,7 +84,7 @@ def find_audio():
 
 def main(deals_json, out_dir):
     data = json.loads(pathlib.Path(deals_json).read_text())
-    deals = data["deals"][:N_DEALS]
+    deals = [d for d in data["deals"] if d.get("country", "nl") == "nl"][:N_DEALS]
     out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     frames = []
     with sync_playwright() as p:
@@ -120,7 +120,8 @@ def main(deals_json, out_dir):
     caption = (f"Deals van vandaag 🔥 Tot -{max(x['off'] for x in deals)}% korting bij Coolblue\n\n"
                + "\n".join(f"{x['id']}. {x['name']}: €{euro(x['price'])} (was €{euro(x['was'])})" for x in deals)
                + "\n\nAlle deals en links: link in bio 👉 nookaro.com/nl\n"
-               "Tweedekans = teruggestuurd of uitgepakt product, gecontroleerd door Coolblue. Prijzen kunnen wijzigen.\n\n"
+               + ("Tweedekans = teruggestuurd of uitgepakt product, gecontroleerd door Coolblue. " if any(x.get("kind", "tk") == "tk" for x in deals) else "")
+               + "Korting t.o.v. de nieuwprijs of van-prijs bij Coolblue. Prijzen kunnen wijzigen.\n\n"
                "🇬🇧 Today's best deals. All links in our bio.\n\n"
                "#adv #deals #korting #aanbieding #dealsvandaag #coolblue #tweedekans #besparen")
     (out / "caption.txt").write_text(caption, encoding="utf-8")

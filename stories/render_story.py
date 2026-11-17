@@ -103,7 +103,18 @@ def page(d, final=False):
 <div class="adv"><span>#adv · affiliate link · nookaro.com</span></div>
 </body></html>"""
 
+FLAG = {  # drawn as SVG: emoji flags don't render in headless Chromium
+    "nl": '<svg viewBox="0 0 9 6"><rect width="9" height="6" fill="#21468B"/><rect width="9" height="4" fill="#fff"/><rect width="9" height="2" fill="#AE1C28"/></svg>',
+    "be": '<svg viewBox="0 0 9 6"><rect width="3" height="6" fill="#000"/><rect x="3" width="3" height="6" fill="#FDDA24"/><rect x="6" width="3" height="6" fill="#EF3340"/></svg>',
+}
+COUNTRY = {"nl": "Nederland", "be": "België"}
+TAG = {"tk": "2e kans", "dag": "Dagdeal"}
+
 GRID_CSS = """
+.gh .fl{display:inline-block;width:72px;height:48px;margin-right:18px;vertical-align:-2px;border-radius:9px;overflow:hidden;box-shadow:0 0 0 3px #fff,0 8px 18px rgba(0,0,0,.25)}
+.gh .fl svg{display:block;width:100%;height:100%}
+.gc .tg{position:absolute;left:96px;top:24px;background:#131925;color:#fff;font-size:22px;font-weight:800;padding:6px 14px;border-radius:999px}
+.gc .tg.dag{background:#ff6a00}
 .gh{position:absolute;top:330px;left:0;right:0;text-align:center;color:#fff}
 .gh b{font-size:60px;font-weight:900;letter-spacing:-1.5px}
 .gh span{display:inline-block;margin-left:18px;font-size:30px;font-weight:800;background:rgba(255,255,255,.18);padding:8px 20px;border-radius:999px;vertical-align:8px}
@@ -111,7 +122,7 @@ GRID_CSS = """
 .gc{background:#fff;border-radius:32px;height:338px;position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
 .gc .ph{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:14px 60px 0}
 .gc .ph img{max-width:100%;max-height:100%;object-fit:contain}
-.gc .no{position:absolute;left:14px;top:14px;width:64px;height:64px;border-radius:50%;background:#131925;color:#fff;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.gc .no{position:absolute;left:14px;top:14px;min-width:64px;height:64px;padding:0 10px;border-radius:999px;background:#131925;color:#fff;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .gc .pc{position:absolute;right:12px;top:14px;background:var(--pctbg,#ff5543);color:#fff;font-size:32px;font-weight:900;padding:8px 14px;border-radius:14px;transform:rotate(4deg)}
 .gc .tx{padding:8px 20px 16px}
 .gc .nm{font-size:27px;font-weight:800;line-height:1.12;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -126,19 +137,22 @@ GRID_CSS = """
 
 def page_grid(deals, story_no, total, url, note=""):
     s = STORES[deals[0].get("store", "other")]
+    cc = deals[0].get("country", "nl")
     cards = ""
     for d in deals:
         pct = round((1 - d["price"] / d["old_price"]) * 100)
         img = ""
         if d.get("image") and pathlib.Path(d["image"]).exists():
             img = f'<img src="data:image/jpeg;base64,{base64.b64encode(pathlib.Path(d["image"]).read_bytes()).decode()}">'
-        cards += (f'<div class="gc"><div class="ph">{img}</div><div class="no">{d["deal_no"]}</div><div class="pc">-{pct}%</div>'
+        k = d.get("kind", "tk")
+        tag = f'<div class="tg{" dag" if k == "dag" else ""}">{TAG[k]}</div>' if k in TAG else ""
+        cards += (f'<div class="gc"><div class="ph">{img}</div><div class="no">{d["deal_no"]}</div>{tag}<div class="pc">-{pct}%</div>'
                   f'<div class="tx"><div class="nm">{html.escape(d["name"])}</div>'
                   f'<div class="pr"><b>€{euro(d["price"])}</b><s>€{euro(d["old_price"])}</s></div></div></div>')
     return f"""<html><head><meta charset="utf-8"><style>{FONTS}:root{{--bg1:{s['bg1']};--bg2:{s['bg2']};--chip:{s['chip']};--chipInk:{s['chipInk']};--accent:{s['accent']};--pctbg:{s.get('pct','#ff5543')}}}{CSS}{GRID_CSS}</style></head>
 <body><div class="dots"></div>
-<div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}</div></div>
-<div class="gh"><b>Deals van vandaag</b><span>{story_no}/{total}</span></div>
+<div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}{"" if cc == "nl" else ".be"}</div></div>
+<div class="gh"><i class="fl">{FLAG[cc]}</i><b>Deals van vandaag</b><span>{COUNTRY[cc]} · {story_no}/{total}</span></div>
 <div class="grid">{cards}</div>
 <div class="gnote">{html.escape(note)}</div>
 <div class="gcta"><i>&#8595;</i> Tik op de link <i>&#8595;</i></div>
@@ -146,12 +160,22 @@ def page_grid(deals, story_no, total, url, note=""):
 <div class="adv"><span>#adv · affiliate links</span></div>
 </body></html>"""
 
-def render_grids(groups, out, site="nookaro.com/nl", note="", fmt="jpeg"):
+def grid_note(g):
+    kinds = {d.get("kind", "tk") for d in g}
+    if kinds == {"tk"}:
+        return "Tweedekans · onbeschadigd of als nieuw · korting t.o.v. nieuwprijs"
+    return ("2e kans = Tweedekans (als nieuw) · " if "tk" in kinds else "") + "korting t.o.v. de van-prijs bij Coolblue"
+
+
+def render_grids(groups, out, site="nookaro.com", note="", fmt="jpeg", nums=None):
+    """groups: lists of deals; nums: the Story number of each group (site URL nookaro.com/<country>/s/<n>)."""
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True); files = []
+    nums = nums or list(range(1, len(groups) + 1))
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
-        for k, g in enumerate(groups, 1):
-            pg.set_content(page_grid(g, k, len(groups), f"{site}/s/{k}", note)); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(150)
+        for k, (n, g) in enumerate(zip(nums, groups), 1):
+            cc = g[0].get("country", "nl")
+            pg.set_content(page_grid(g, k, len(groups), f"{site}/{cc}/s/{n}", note or grid_note(g))); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(150)
             f = out / f"story-{k:02d}.{'jpg' if fmt == 'jpeg' else 'png'}"
             pg.screenshot(path=str(f), type=fmt, **({"quality": 90} if fmt == "jpeg" else {})); files.append(f)
         b.close()
