@@ -31,6 +31,10 @@
 "date": "2026-11-14",
 "price": 850.0
 },
+"aeg-tk95in08ub": {
+"date": "2026-11-18",
+"price": 745.0
+},
 "aeg-to84ib0ffb": {
 "date": "2026-11-14",
 "price": 747.0
@@ -270,6 +274,10 @@
 "bluebuilt-apple-ipad-mini-7-2024-book-case-zwart": {
 "date": "2026-11-14",
 "price": 50.0
+},
+"bluebuilt-draadloze-powerbank-met-qi2-en-magsafe": {
+"date": "2026-11-18",
+"price": 34.99
 },
 "bosch-bfl523mb1f": {
 "date": "2026-11-15",
@@ -707,13 +715,17 @@
 "date": "2026-11-17",
 "price": 356.0
 },
+"dyson-v12-steelstofzuiger": {
+"date": "2026-11-18",
+"price": 399.0
+},
 "ecovacs-deebot-t50-pro-omni-gen-2": {
 "date": "2026-11-14",
 "price": 441.0
 },
 "ecovacs-deebot-x12-pro-omni": {
 "date": "2026-11-18",
-"price": 669.0
+"price": 576.0
 },
 "epson-workforce-pro-wf-c5890": {
 "date": "2026-11-14",
@@ -742,6 +754,10 @@
 "eufy-robovac-x8-pro-ses": {
 "date": "2026-11-18",
 "price": 309.0
+},
+"eurom-alutherm-2500-wifi-zwart": {
+"date": "2026-11-18",
+"price": 169.0
 },
 "eurom-force-1240": {
 "date": "2026-11-14",
@@ -1443,6 +1459,10 @@
 "date": "2026-11-14",
 "price": 134.0
 },
+"oral-b-io-9-zwart-holiday-edition-met-4-opzetbor": {
+"date": "2026-11-18",
+"price": 165.0
+},
 "oral-b-io-9n-zwart-met-extra-opzetborstel": {
 "date": "2026-11-18",
 "price": 185.0
@@ -2106,6 +2126,10 @@
 "sony-ult-field-3-zwart": {
 "date": "2026-11-17",
 "price": 89.0
+},
+"sony-wf-c510-geel": {
+"date": "2026-11-18",
+"price": 38.99
 },
 "steelseries-aerox-3-gen-2-draadloze-gaming-muis-": {
 "date": "2026-11-16",
