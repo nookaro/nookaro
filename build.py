@@ -343,7 +343,7 @@ def build_story(L, k, group):
 
 AMZ_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "amazon.json")
 AMZ = json.load(open(AMZ_PATH, encoding="utf-8")) if os.path.exists(AMZ_PATH) else None
-AMZ_ICON = {"tech": "🎧", "kitchen": "☕", "home": "🏠", "care": "✨", "baby": "🧸", "sport": "🏃"}
+AMZ_ICON = {"tech": "🎧", "kitchen": "☕", "home": "🏠", "care": "✨", "baby": "🧸", "sport": "🏃", "travel": "🧳"}
 AMZ_NOTE = "Prijzen en kortingen zie je op Amazon.nl; die tonen wij hier niet. Als Amazon-partner verdienen wij aan kwalificerende aankopen."
 
 
