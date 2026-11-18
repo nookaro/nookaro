@@ -228,7 +228,7 @@ def page_amazon(items, story_no, total, url):
     return f"""<html><head><meta charset="utf-8"><style>{FONTS}:root{{--bg1:{s['bg1']};--bg2:{s['bg2']};--chip:{s['chip']};--chipInk:{s['chipInk']};--accent:{s['accent']}}}{CSS}{GRID_CSS}{AMZ_CSS}</style></head>
 <body><div class="dots"></div>
 <div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}</div></div>
-<div class="gh"><b>Nu in de aanbieding</b><span>{story_no}/{total}</span></div>
+<div class="gh"><i class="fl">{FLAG["nl"]}</i><b>Nu in de aanbieding</b><span>{COUNTRY["nl"]} · {story_no}/{total}</span></div>
 <div class="grid">{cards}</div>
 <div class="gnote">Tijdelijke deals op Amazon.nl · prijs en korting zie je na het tikken</div>
 <div class="gcta"><i>&#8595;</i> Tik op de link <i>&#8595;</i></div>
