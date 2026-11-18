@@ -70,7 +70,7 @@ def main():
         elif FIXED_STORIES and date <= FIXED_UNTIL:
             limit = min(limit if limit is not None else FIXED_STORIES, FIXED_STORIES)
     skip = int(os.environ.get("SKIP_STORIES") or 0)   # e.g. 2 = start at Story 3 (rest of a day already partly posted)
-    room = (quota.get("config", {}).get("quota_total") or 100) - (quota.get("quota_usage") or 0) - (1 if reel else 0) - 1
+    room = (quota.get("config", {}).get("quota_total") or 100) - (quota.get("quota_usage") or 0) - (2 if reel else 0) - 1
     # Joseph 2026-11-17: some Stories may go out early (ONLY_STORIES="1,11"); data/ig_published.json remembers
     # which Story numbers were already posted per date so the morning run never posts them twice.
     pub_file = ROOT / "data" / "ig_published.json"
@@ -116,15 +116,18 @@ def publish_share(date, user):
 
 
 def publish_reel(date, user):
+    """Joseph 2026-11-17: one Reel per country -> reel.mp4 (Netherlands) and reel-be.mp4 (Belgium)."""
     folder = ROOT / "dist" / "reels" / date
-    if not (folder / "reel.mp4").exists():
-        print("no reel for", date); return
-    caption = (folder / "caption.txt").read_text(encoding="utf-8")
-    c = call("POST", f"{user}/media", media_type="REELS", video_url=f"{SITE}/reels/{date}/reel.mp4",
-             cover_url=f"{SITE}/reels/{date}/cover.jpg", caption=caption, share_to_feed="true")["id"]
-    wait_ready(c, tries=30, pause=10)
-    pid = call("POST", f"{user}/media_publish", creation_id=c)["id"]
-    print(f"published reel -> {pid}", flush=True)
+    for sfx in ("", "-be"):
+        if not (folder / f"reel{sfx}.mp4").exists():
+            print("no reel" + sfx, "for", date); continue
+        caption = (folder / f"caption{sfx}.txt").read_text(encoding="utf-8")
+        c = call("POST", f"{user}/media", media_type="REELS", video_url=f"{SITE}/reels/{date}/reel{sfx}.mp4",
+                 cover_url=f"{SITE}/reels/{date}/cover{sfx}.jpg", caption=caption, share_to_feed="true")["id"]
+        wait_ready(c, tries=30, pause=10)
+        pid = call("POST", f"{user}/media_publish", creation_id=c)["id"]
+        print(f"published reel{sfx or '-nl'} -> {pid}", flush=True)
+        time.sleep(5)
 
 
 if __name__ == "__main__":
