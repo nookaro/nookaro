@@ -1,6 +1,6 @@
 {
  "date": "2026-11-23",
- "checked": "12:13",
+ "checked": "15:31",
  "story_count": 13,
  "deals": [
   {
@@ -602,8 +602,8 @@
    "brand": "Sony",
    "tier": 1,
    "price": 60.0,
-   "was": 72.0,
-   "off": 17,
+   "was": 73.0,
+   "off": 18,
    "reviews": 568,
    "rating": 9.3,
    "condition": "new",
@@ -14221,27 +14221,6 @@
    "story_link": "https://www.awin1.com/pclick.php?p=46664977251&a=3151683&m=85165&clickref=ig-story"
   },
   {
-   "id": 690,
-   "slug": "msi-mag-272qp-x24-qd-oled",
-   "store": "coolblue",
-   "country": "nl",
-   "kind": "new",
-   "cat": "tech",
-   "name": "MSI MAG 272QP X24 QD-OLED",
-   "brand": "MSI",
-   "tier": 2,
-   "price": 339.0,
-   "was": 444.0,
-   "off": 24,
-   "reviews": 0,
-   "rating": 0.0,
-   "condition": "new",
-   "image": "msi-mag-272qp-x24-qd-oled.jpg",
-   "image_url": "https://image.coolblue.nl/max/800x800/products/266792893",
-   "link": "https://www.awin1.com/pclick.php?p=46664957703&a=3151683&m=85161&clickref=web",
-   "story_link": "https://www.awin1.com/pclick.php?p=46664957703&a=3151683&m=85161&clickref=ig-story"
-  },
-  {
    "id": 691,
    "slug": "be-philips-sonicare-series-8000-hx8311-12",
    "store": "coolblue",
@@ -19780,7 +19759,7 @@
    "reviews": 1,
    "rating": 9.3,
    "condition": "new",
-   "image": null,
+   "image": "bose-soundlink-micro-2-blauw.jpg",
    "image_url": "https://image.coolblue.nl/max/800x800/products/2213133",
    "link": "https://www.awin1.com/pclick.php?p=46664958228&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664958228&a=3151683&m=85161&clickref=ig-story"
@@ -19801,7 +19780,7 @@
    "reviews": 0,
    "rating": 0.0,
    "condition": "new",
-   "image": null,
+   "image": "camigoo-x30-pro.jpg",
    "image_url": "https://image.coolblue.nl/max/800x800/products/2025142929",
    "link": "https://www.awin1.com/pclick.php?p=46664958218&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664958218&a=3151683&m=85161&clickref=ig-story"
@@ -19822,7 +19801,7 @@
    "reviews": 0,
    "rating": 0.0,
    "condition": "new",
-   "image": null,
+   "image": "be-camigoo-x30-pro.jpg",
    "image_url": "https://image.coolblue.be/max/800x800/products/2025142929",
    "link": "https://www.awin1.com/pclick.php?p=46664977769&a=3151683&m=85165&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664977769&a=3151683&m=85165&clickref=ig-story"
@@ -19843,7 +19822,7 @@
    "reviews": 11,
    "rating": 9.1,
    "condition": "new",
-   "image": null,
+   "image": "belkin-usb-c-11-in-1-multiport-docking-station.jpg",
    "image_url": "https://image.coolblue.nl/max/800x800/products/1920752",
    "link": "https://www.awin1.com/pclick.php?p=46664957250&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664957250&a=3151683&m=85161&clickref=ig-story"
@@ -19864,7 +19843,7 @@
    "reviews": 3,
    "rating": 8.4,
    "condition": "new",
-   "image": null,
+   "image": "be-samsung-galaxy-buds4-wit.jpg",
    "image_url": "https://image.coolblue.be/max/800x800/products/290965603",
    "link": "https://www.awin1.com/pclick.php?p=46664976863&a=3151683&m=85165&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664976863&a=3151683&m=85165&clickref=ig-story"
@@ -19885,7 +19864,7 @@
    "reviews": 0,
    "rating": 0.0,
    "condition": "new",
-   "image": null,
+   "image": "be-bose-soundlink-micro-2-oranje.jpg",
    "image_url": "https://image.coolblue.be/max/800x800/products/133450276",
    "link": "https://www.awin1.com/pclick.php?p=46664977782&a=3151683&m=85165&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664977782&a=3151683&m=85165&clickref=ig-story"
@@ -19906,7 +19885,7 @@
    "reviews": 1,
    "rating": 8.8,
    "condition": "new",
-   "image": null,
+   "image": "crnk-genetic-alpha-zwart-m.jpg",
    "image_url": "https://image.coolblue.nl/max/800x800/products/1332124415",
    "link": "https://www.awin1.com/pclick.php?p=46664958589&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664958589&a=3151683&m=85161&clickref=ig-story"
@@ -19927,7 +19906,7 @@
    "reviews": null,
    "rating": null,
    "condition": "undamaged",
-   "image": null,
+   "image": "abus-hyp-e-grijs-s.jpg",
    "image_url": "https://image.coolblue.nl/max/800x800/products/1125182598",
    "link": "https://www.awin1.com/pclick.php?p=46362045141&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46362045141&a=3151683&m=85161&clickref=ig-story"
@@ -19948,7 +19927,7 @@
    "reviews": 1,
    "rating": 9.0,
    "condition": "new",
-   "image": null,
+   "image": "be-bose-soundlink-micro-2-zwart.jpg",
    "image_url": "https://image.coolblue.be/max/800x800/products/2213118",
    "link": "https://www.awin1.com/pclick.php?p=46664977783&a=3151683&m=85165&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664977783&a=3151683&m=85165&clickref=ig-story"
@@ -19969,7 +19948,7 @@
    "reviews": 8,
    "rating": 8.9,
    "condition": "new",
-   "image": null,
+   "image": "babyliss-air-wand-4-in-1-wet-to-dry-as6554e.jpg",
    "image_url": "https://image.coolblue.nl/max/800x800/products/2231177",
    "link": "https://www.awin1.com/pclick.php?p=46664958031&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46664958031&a=3151683&m=85161&clickref=ig-story"
@@ -19990,7 +19969,7 @@
    "reviews": 0,
    "rating": 0.0,
    "condition": "new",
-   "image": null,
+   "image": "be-philips-hue-a60-white-ambiance-e27-1100lm-6-pack.jpg",
    "image_url": "https://image.coolblue.be/max/800x800/products/2217286",
    "link": "https://www.awin1.com/pclick.php?p=46665744003&a=3151683&m=85165&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46665744003&a=3151683&m=85165&clickref=ig-story"
@@ -20011,7 +19990,7 @@
    "reviews": 0,
    "rating": 0.0,
    "condition": "new",
-   "image": null,
+   "image": "philips-hue-a60-white-ambiance-e27-1100lm-6-pack.jpg",
    "image_url": "https://image.coolblue.nl/max/800x800/products/2217286",
    "link": "https://www.awin1.com/pclick.php?p=46665743836&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46665743836&a=3151683&m=85161&clickref=ig-story"
@@ -20032,7 +20011,7 @@
    "reviews": 1,
    "rating": 8.0,
    "condition": "dag",
-   "image": null,
+   "image": "be-vortech-prestige-draadloze-gaming-headset.jpg",
    "image_url": "https://image.coolblue.be/max/800x800/products/647124126",
    "link": "https://www.awin1.com/pclick.php?p=46670151773&a=3151683&m=85165&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46670151773&a=3151683&m=85165&clickref=ig-story"
@@ -20074,7 +20053,7 @@
    "reviews": null,
    "rating": null,
    "condition": "undamaged",
-   "image": null,
+   "image": "steelseries-arctis-nova-3p-lavendel.jpg",
    "image_url": "https://image.coolblue.nl/max/800x800/products/2193869",
    "link": "https://www.awin1.com/pclick.php?p=46862079767&a=3151683&m=85161&clickref=web",
    "story_link": "https://www.awin1.com/pclick.php?p=46862079767&a=3151683&m=85161&clickref=ig-story"
@@ -27409,27 +27388,6 @@
    "story_link": "https://www.awin1.com/pclick.php?p=46647401137&a=3151683&m=85161&clickref=ig-story"
   },
   {
-   "id": 1332,
-   "slug": "xgimi-elfin-flip-laser-gtv",
-   "store": "coolblue",
-   "country": "nl",
-   "kind": "new",
-   "cat": "tech",
-   "name": "XGIMI Elfin Flip Laser GTV",
-   "brand": "Xgimi",
-   "tier": 0,
-   "price": 479.0,
-   "was": 718.0,
-   "off": 33,
-   "reviews": 1,
-   "rating": 10.0,
-   "condition": "new",
-   "image": null,
-   "image_url": "https://image.coolblue.nl/max/800x800/products/1600532163",
-   "link": "https://www.awin1.com/pclick.php?p=46823535932&a=3151683&m=85161&clickref=web",
-   "story_link": "https://www.awin1.com/pclick.php?p=46823535932&a=3151683&m=85161&clickref=ig-story"
-  },
-  {
    "id": 1333,
    "slug": "mova-z60-ultra-roller-sa-wit",
    "store": "coolblue",
@@ -28196,8 +28154,8 @@
    "brand": "Samsung",
    "tier": 1,
    "price": 339.0,
-   "was": 395.0,
-   "off": 14,
+   "was": 409.0,
+   "off": 17,
    "reviews": null,
    "rating": null,
    "condition": "undamaged",
