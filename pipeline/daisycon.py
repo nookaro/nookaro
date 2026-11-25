@@ -107,7 +107,10 @@ def candidates():
             title = (i.get("title") or "").strip()
             if not img or not title or not i.get("link") or re.search(NOT_PRODUCTS, f"{title} {(i.get('description_short') or i.get('description') or '')[:400]}", re.I):
                 continue
+            title = re.sub(r"^[\"'“”]+|[\"'“”]+", "", title).strip()
             key = re.sub(r"\s*[-–|]\s*(maat|size|kleur|color)\b.*$|\s+\b(XS|S|M|L|XL|XXL|\d{2,3})$", "", title, flags=re.I).lower()
+            key = re.sub(r"\b(zwart|wit|white|black|grijs|grey|gray|blauw|blue|rood|red|groen|green|beige|bruin|brown|antraciet|anthracite)\b", "", key)
+            key = re.sub(r"\s+", " ", key).strip()
             if key in seen:   # one size/colour per model
                 continue
             seen.add(key)
@@ -115,7 +118,7 @@ def candidates():
             if shop.split()[0].lower() in brand.lower():   # "Gabiona Deutschland" is the shop, not a brand
                 brand = ""
             name = title if not brand or title.lower().startswith(brand.lower()) else f"{brand} {title}"
-            name = re.sub(rf"^({re.escape(brand)})\s+\1\b", r"\1", name, flags=re.I) if brand else name   # "Donnay Donnay ..."
+            name = re.sub(r"\b(\w+)\s+\1\b", r"\1", name, flags=re.I)   # "Donnay Donnay ..."
             cat = category(name, i.get("category_path") or i.get("category") or "")
             if cat == "tech" and cat0 != "tech":
                 cat = cat0
