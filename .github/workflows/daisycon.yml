@@ -1,18 +1,18 @@
 name: Nookaro Daisycon
 
-# Joseph 2026-11-25: Daisycon shop Stories go out between 12:00 and 13:00 Dutch time.
-# GitHub starts scheduled runs 1-3 h late, so the run starts at 09:00 NL, prepares everything, then waits for 12:00 NL.
+# Joseph 2026-11-25: Daisycon shop Stories go out between 13:00 and 14:00 Dutch time.
+# GitHub starts scheduled runs 1-3 h late, so the run starts at 09:00 NL, prepares everything, then waits for 13:00 NL.
 on:
   schedule:
     - cron: "0 8 * * *"
   workflow_dispatch:
     inputs:
       publish_instagram:
-        description: "Publish the Daisycon Stories to Instagram (waits for 12:00 Dutch time)"
+        description: "Publish the Daisycon Stories to Instagram (waits for 13:00 Dutch time)"
         type: boolean
         default: true
       wait_for_noon:
-        description: "Wait until 12:00 Dutch time before publishing"
+        description: "Wait until 13:00 Dutch time before publishing"
         type: boolean
         default: true
 
@@ -78,7 +78,7 @@ jobs:
         with:
           name: daisycon-stories
           path: dist/stories
-      - name: Wait for 12:00 Dutch time
+      - name: Wait for 13:00 Dutch time
         if: ${{ github.event_name == 'schedule' || inputs.wait_for_noon }}
         run: |
           python3 - <<'EOF'
@@ -86,7 +86,7 @@ jobs:
           from zoneinfo import ZoneInfo
           nl = ZoneInfo("Europe/Amsterdam")
           now = dt.datetime.now(nl)
-          target = now.replace(hour=12, minute=5, second=0, microsecond=0)
+          target = now.replace(hour=13, minute=5, second=0, microsecond=0)
           wait = (target - now).total_seconds()
           print(f"now {now:%H:%M} NL; waiting {max(wait, 0) / 60:.0f} min")
           if wait > 0:

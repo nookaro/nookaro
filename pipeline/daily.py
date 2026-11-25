@@ -102,7 +102,7 @@ def fetch_dc_images():
 
 def render_daisycon_stories():
     """Daisycon shop Stories (data/daisycon.json, one shop per Story): rendered on every run so each deploy keeps
-    them online; published by workflow daisycon.yml between 12:00 and 13:00 Dutch time."""
+    them online; published by workflow daisycon.yml between 13:00 and 14:00 Dutch time."""
     src = ROOT / "data" / "daisycon.json"
     if not src.exists():
         return

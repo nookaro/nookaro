@@ -2,7 +2,7 @@
 
 Feeds need no key: https://daisycon.io/datafeed/?media_id=<our media>&program_id=<campaign>&standard_id=<feed standard>...
 Only products with an old price (price_old > price), a working photo and stock go in. Joseph 2026-11-25:
-Daisycon Stories go out between 12:00 and 13:00 Dutch time (workflow daisycon.yml), with flag and music like Coolblue.
+Daisycon Stories go out between 13:00 and 14:00 Dutch time (workflow daisycon.yml), with flag and music like Coolblue.
 
 python3 pipeline/daisycon.py            -> data/daisycon.json + data/img/dc-*.jpg
 """
