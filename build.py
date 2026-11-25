@@ -377,7 +377,7 @@ def dc_card(here, d, i):
     """Daisycon shop deal: photo, prices and the shop's own old price; links straight to the shop (affiliate link)."""
     img = f'<img src="{asset(here, "deals/" + d["image"])}" alt="{esc(d["name"])}" loading="lazy">'
     return (f'<a class="deal" data-store="{dc_key(d["shop"])}" data-cat="{d["cat"]}" data-q="{esc((d["name"] + " " + d["shop"]).lower())}" '
-            f'style="--s:var(--other);--i:{i}" href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
+            f'style="--s:var(--daisycon);--i:{i}" href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
             f'<div class="thumb photo"><span class="num">D{d["id"]}</span>{img}</div><div class="meta">'
             f'<span class="store">Aanbieding · bij {esc(d["shop"])}</span><h2>{esc(d["name"])}</h2>'
             f'<div class="row"><span class="was">{money(d["was"], "nl")}</span><span class="now">{money(d["price"], "nl")}</span>'
@@ -439,7 +439,7 @@ def build_country(L):
     for shop in sorted({d["shop"] for d in dcs}):
         STORE_LABEL[dc_key(shop)] = shop
     if dcs:
-        legend += '<span><i class="dot" style="background:var(--other)"></i>Meer winkels</span>'
+        legend += '<span><i class="dot" style="background:var(--daisycon)"></i>Meer winkels</span>'
     amz = AMZ["items"] if (AMZ and L["country"] == "nl" and lang == "nl") else []
     cards += [amz_card(here, d, len(cards) + i) for i, d in enumerate(amz)]
     if amz:

@@ -31,9 +31,10 @@ NOT_PRODUCTS = (r"(verblijf|overnacht|hotel|arrangement|stedentrip|citytrip|\d+\
                 r"sauna|vakantie|\breis|ticket|toegang|workshop|cadeaukaart|giftcard|bon\b)")   # trips, stays, tickets
 NO_STORY = {"Gabiona"}   # niche shop (gabion garden baskets): site only, no Stories
 MIN_PCT, MIN_SAVE, MIN_PRICE = 20, 15, 15     # real discount, at least €15 saved, no tiny items
-PER_SHOP_SITE = 24                           # best deals per shop on the site
+PER_SHOP_SITE = 60                           # best deals per shop on the site (Stories come from these)
 PER_STORY = 6
-DC_STORIES = int(os.environ.get("DC_STORIES") or 4)   # Daisycon Stories a day (one shop per Story)
+DC_STORIES = int(os.environ.get("DC_STORIES") or 6)   # Joseph 2026-11-25: at least 6 Daisycon Stories a day
+DC_STORIES_MAX = 8
 REPEAT_AFTER_DAYS = 7
 TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 HIST = ROOT / "data" / "dc_story_history.json"
@@ -144,14 +145,26 @@ def main():
     hist = json.loads(HIST.read_text()) if HIST.exists() else {}
     cutoff = (dt.date.fromisoformat(TODAY) - dt.timedelta(days=REPEAT_AFTER_DAYS)).isoformat()
     fresh = lambda d: d["slug"] not in hist or hist[d["slug"]] == TODAY or hist[d["slug"]] < cutoff
-    groups = []
+    # Every shop gives Stories of 6 fresh deals; shops take turns (best shop first) so the day is varied.
+    # If that gives fewer than DC_STORIES, shops with more deals give extra Stories (still no repeats within 7 days).
+    queues = []
     for shop, ds in sorted(by_shop.items(), key=lambda kv: -sum(d["score"] for d in kv[1][:PER_STORY])):
         if shop in NO_STORY:
             continue
-        g = [d for d in ds if d.get("image") and fresh(d)][:PER_STORY]
-        if len(g) >= 3:   # a Story needs at least 3 good deals
-            groups.append(g)
-    groups = groups[:DC_STORIES]
+        f = [d for d in ds if d.get("image") and fresh(d)]
+        chunks = [f[i:i + PER_STORY] for i in range(0, len(f), PER_STORY)]
+        chunks = [c for c in chunks if len(c) >= 3]   # a Story needs at least 3 good deals
+        if chunks:
+            queues.append(chunks)
+    groups = []
+    while queues and len(groups) < DC_STORIES_MAX:
+        for q in list(queues):
+            if q and len(groups) < DC_STORIES_MAX:
+                groups.append(q.pop(0))
+        queues = [q for q in queues if q]
+        if len(groups) >= DC_STORIES:
+            break
+    groups = groups[:max(DC_STORIES, len(groups))][:DC_STORIES_MAX]
     order = [d for g in groups for d in g]
     rest = [d for d in site if d not in order]
     deals = []
