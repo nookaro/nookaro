@@ -74,10 +74,11 @@ def render_amazon_stories():
         return
     sys.path.insert(0, str(ROOT / "stories"))
     import render_story
-    items = [it for it in json.loads(src.read_text())["items"] if it.get("story", True)]   # repeats stay site-only
+    amz = json.loads(src.read_text())
+    items = [it for it in amz["items"] if it.get("story", True)]   # repeats stay site-only
     groups = [items[i:i + PER_STORY] for i in range(0, len(items), PER_STORY)]
     out = ROOT / "dist" / "stories" / TODAY
-    files = render_story.render_amazon(groups, out)
+    files = render_story.render_amazon(groups, out, title=amz.get("title") or "Nu in de aanbieding")
     for f in files:
         story_video(f)
     manifest = [{"no": k, "file": f.name, "video": f.with_suffix(".mp4").name, "link": f"https://nookaro.com/nl/a/{k}/",

@@ -343,7 +343,7 @@ def build_story(L, k, group):
 
 AMZ_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "amazon.json")
 AMZ = json.load(open(AMZ_PATH, encoding="utf-8")) if os.path.exists(AMZ_PATH) else None
-AMZ_ICON = {"tech": "🎧", "kitchen": "☕", "home": "🏠", "care": "✨", "baby": "🧸", "sport": "🏃", "travel": "🧳"}
+AMZ_ICON = {"tech": "🎧", "kitchen": "☕", "home": "🏠", "care": "✨", "baby": "🧸", "sport": "🏃", "travel": "🧳", "car": "🚗"}
 AMZ_NOTE = "Prijzen en kortingen zie je op Amazon.nl; die tonen wij hier niet. Als Amazon-partner verdienen wij aan kwalificerende aankopen."
 
 
@@ -405,7 +405,7 @@ def build_amazon(L):
     base, items = L["base"], AMZ["items"]
     st = [it for it in items if it.get("story", True)]
     groups = [st[i:i + PER_STORY] for i in range(0, len(st), PER_STORY)]
-    pages = [("a", "Amazon deals", items)] + [(f"a/{k}", f"Amazon deals · Story {k}", g) for k, g in enumerate(groups, 1)]
+    pages = [("a", AMZ.get("title") or "Amazon deals", items)] + [(f"a/{k}", f"Amazon deals · Story {k}", g) for k, g in enumerate(groups, 1)]
     for sub, h, its in pages:
         here = f"{base}/{sub}"
         back = f'<nav class="stories" aria-label="Stories"><div class="wrap"><a href="{link(here, base)}">← Alle deals</a></div></nav>'
