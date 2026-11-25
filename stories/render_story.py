@@ -13,6 +13,7 @@ STORES = {
     "coolblue": {"label": "Coolblue", "bg1": "#0a6fd1", "bg2": "#06327a", "chip": "#ffffff", "chipInk": "#0a5fb4", "accent": "#ff6a00"},
     "amazon":   {"label": "Amazon.nl", "bg1": "#232f3e", "bg2": "#0f141b", "chip": "#ff9900", "chipInk": "#131921", "accent": "#ff9900"},
     "bol":      {"label": "bol", "bg1": "#1d2bd6", "bg2": "#0b0f7a", "chip": "#ffffff", "chipInk": "#0000a4", "accent": "#ffd600"},
+    "daisycon": {"label": "Deal", "bg1": "#12a37a", "bg2": "#06513c", "chip": "#ffffff", "chipInk": "#0b6e52", "accent": "#ff6a00"},   # Daisycon shops; chip = shop name
     "other":    {"label": "Deal", "bg1": "#ff5543", "bg2": "#b8261a", "chip": "#ffffff", "chipInk": "#c2301f", "accent": "#131925", "pct": "#131925"},
 }
 
@@ -151,7 +152,7 @@ def page_grid(deals, story_no, total, url, note=""):
                   f'<div class="pr"><b>€{euro(d["price"])}</b><s>€{euro(d["old_price"])}</s></div></div></div>')
     return f"""<html><head><meta charset="utf-8"><style>{FONTS}:root{{--bg1:{s['bg1']};--bg2:{s['bg2']};--chip:{s['chip']};--chipInk:{s['chipInk']};--accent:{s['accent']};--pctbg:{s.get('pct','#ff5543')}}}{CSS}{GRID_CSS}</style></head>
 <body><div class="dots"></div>
-<div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{s['label']}{"" if cc == "nl" else ".be"}</div></div>
+<div class="top"><div class="logo">{ICON}Nookaro</div><div class="chip">{html.escape(deals[0].get("store_label") or s['label'])}{"" if cc == "nl" or deals[0].get("store_label") else ".be"}</div></div>
 <div class="gh"><i class="fl">{FLAG[cc]}</i><b>Deals van vandaag</b><span>{COUNTRY[cc]} · {story_no}/{total}</span></div>
 <div class="grid">{cards}</div>
 <div class="gnote">{html.escape(note)}</div>
@@ -167,16 +168,18 @@ def grid_note(g):
     return ("2e kans = Tweedekans (als nieuw) · " if "tk" in kinds else "") + "korting t.o.v. de van-prijs bij Coolblue"
 
 
-def render_grids(groups, out, site="nookaro.com", note="", fmt="jpeg", nums=None):
-    """groups: lists of deals; nums: the Story number of each group (site URL nookaro.com/<country>/s/<n>)."""
+def render_grids(groups, out, site="nookaro.com", note="", fmt="jpeg", nums=None, prefix="story", path="s", notes=None):
+    """groups: lists of deals; nums: the Story number of each group (site URL nookaro.com/<country>/<path>/<n>).
+    prefix names the files (story-01.jpg, dc-01.jpg); notes gives one note line per group."""
     out = pathlib.Path(out); out.mkdir(parents=True, exist_ok=True); files = []
     nums = nums or list(range(1, len(groups) + 1))
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
         for k, (n, g) in enumerate(zip(nums, groups), 1):
             cc = g[0].get("country", "nl")
-            pg.set_content(page_grid(g, k, len(groups), f"{site}/{cc}/s/{n}", note or grid_note(g))); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(150)
-            f = out / f"story-{k:02d}.{'jpg' if fmt == 'jpeg' else 'png'}"
+            nt = (notes[k - 1] if notes else None) or note or grid_note(g)
+            pg.set_content(page_grid(g, k, len(groups), f"{site}/{cc}/{path}/{n}", nt)); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(150)
+            f = out / f"{prefix}-{k:02d}.{'jpg' if fmt == 'jpeg' else 'png'}"
             pg.screenshot(path=str(f), type=fmt, **({"quality": 90} if fmt == "jpeg" else {})); files.append(f)
         b.close()
     return files

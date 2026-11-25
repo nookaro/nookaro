@@ -1,0 +1,167 @@
+"""Daisycon deals: fetch the product feeds of our approved campaigns, keep real discounts, write data/daisycon.json.
+
+Feeds need no key: https://daisycon.io/datafeed/?media_id=<our media>&program_id=<campaign>&standard_id=<feed standard>...
+Only products with an old price (price_old > price), a working photo and stock go in. Joseph 2026-11-25:
+Daisycon Stories go out between 12:00 and 13:00 Dutch time (workflow daisycon.yml), with flag and music like Coolblue.
+
+python3 pipeline/daisycon.py            -> data/daisycon.json + data/img/dc-*.jpg
+"""
+import concurrent.futures as cf, datetime as dt, json, math, os, pathlib, re, sys, urllib.request
+from zoneinfo import ZoneInfo
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from pick_deals import category, slugify  # same categories and slugs as the Coolblue deals
+
+MEDIA_ID = 447809   # Daisycon media "Nookaro"
+# (program_id, feed standard_id, shop name, default category). Found 2026-11-25 by probing daisycon.io.
+# Left out: Gereedschapspecialist 13231 and Dealrunner 13293 (no old price in feed), refurbed 20160 (200k products,
+# feed too big for now), Eufy 18489 (international feed, locale still to find).
+PROGRAMS = [
+    (15574, 6, "Teufel", "tech"),
+    (18088, 6, "Quadcopter-shop", "tech"),
+    (9711, 6, "Remarkt", "tech"),
+    (14372, 7, "Donnay", "sport"),
+    (15148, 1, "HLN Shop", "home"),
+    (19568, 1, "Gabiona", "home"),
+    (19165, 8, "DoubleDry", "home"),
+    (16616, 1, "Mijn Hummeltje", "baby"),
+]
+NOT_PRODUCTS = r"\b(verblijf|overnacht|hotel|arrangement|\d-daags|daagse|vakantie|reis|ticket|toegang|workshop|cadeaukaart|giftcard)\b"   # trips, tickets
+MIN_PCT, MIN_SAVE, MIN_PRICE = 20, 15, 15     # real discount, at least €15 saved, no tiny items
+PER_SHOP_SITE = 24                           # best deals per shop on the site
+PER_STORY = 6
+DC_STORIES = int(os.environ.get("DC_STORIES") or 4)   # Daisycon Stories a day (one shop per Story)
+REPEAT_AFTER_DAYS = 7
+TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
+HIST = ROOT / "data" / "dc_story_history.json"
+IMG = ROOT / "data" / "img"
+
+
+def num(x):
+    try:
+        return float(str(x).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+
+
+def feed(pid, std):
+    url = (f"https://daisycon.io/datafeed/?program_id={pid}&media_id={MEDIA_ID}&standard_id={std}&language_code=nl"
+           f"&locale_id=1&type=JSON&encoding=utf8")
+    req = urllib.request.Request(url, headers={"User-Agent": "nookaro-daily/1.0"})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        data = json.loads(r.read())
+    progs = data["datafeed"]["programs"]
+    return [p["product_info"] for p in progs[0]["products"]] if progs else []
+
+
+def image_url(info):
+    imgs = info.get("images") or []
+    for size in ("large", "medium", "small", None):
+        for im in imgs:
+            loc = im.get("location") or ""
+            if (size is None or im.get("size") == size) and re.search(r"\.(jpe?g|png|webp)(\?|$)", loc, re.I):
+                return loc
+    return None
+
+
+def fetch_image(slug, url):
+    """Download once; keep only real images (Remarkt's feed sometimes points to the product page instead)."""
+    f = IMG / f"{slug}.jpg"
+    if f.exists() and f.stat().st_size > 2000:
+        return f.name
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 nookaro"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            body = r.read()
+    except Exception:
+        return None
+    if len(body) < 2000 or not (body[:3] == b"\xff\xd8\xff" or body[:8] == b"\x89PNG\r\n\x1a\n" or body[8:12] == b"WEBP"):
+        return None
+    IMG.mkdir(parents=True, exist_ok=True)
+    f.write_bytes(body)
+    return f.name
+
+
+def candidates():
+    out = []
+    for pid, std, shop, cat0 in PROGRAMS:
+        try:
+            items = feed(pid, std)
+        except Exception as e:   # one shop failing never stops the others
+            print(f"daisycon: {shop} feed failed: {e}")
+            continue
+        seen, n = set(), 0
+        for i in items:
+            price, was = num(i.get("price")), num(i.get("price_old"))
+            if not price or not was or was <= price or price < MIN_PRICE:
+                continue
+            pct, save = (1 - price / was) * 100, was - price
+            if pct < MIN_PCT or save < MIN_SAVE or pct > 90:
+                continue
+            if str(i.get("in_stock")).lower() in ("false", "0", "no"):
+                continue
+            img = image_url(i)
+            title = (i.get("title") or "").strip()
+            if not img or not title or not i.get("link") or re.search(NOT_PRODUCTS, title, re.I):
+                continue
+            key = re.sub(r"\s*[-–|]\s*(maat|size|kleur|color)\b.*$|\s+\b(XS|S|M|L|XL|XXL|\d{2,3})$", "", title, flags=re.I).lower()
+            if key in seen:   # one size/colour per model
+                continue
+            seen.add(key)
+            brand = (i.get("brand") or "").strip()
+            if shop.split()[0].lower() in brand.lower():   # "Gabiona Deutschland" is the shop, not a brand
+                brand = ""
+            name = title if not brand or title.lower().startswith(brand.lower()) else f"{brand} {title}"
+            name = re.sub(rf"^({re.escape(brand)})\s+\1\b", r"\1", name, flags=re.I) if brand else name   # "Donnay Donnay ..."
+            cat = category(name, i.get("category_path") or i.get("category") or "")
+            if cat == "tech" and cat0 != "tech":
+                cat = cat0
+            out.append(dict(shop=shop, program_id=pid, slug="dc-" + slugify(f"{shop} {name}")[:80], name=name[:120], brand=brand,
+                            price=round(price, 2), was=round(was, 2), off=int(round(pct)), save=save, cat=cat,
+                            image_url=img, link=i["link"], score=pct * math.sqrt(min(save, 400))))
+            n += 1
+        print(f"daisycon: {shop}: {len(items)} products, {n} real deals")
+    return out
+
+
+def main():
+    cands = candidates()
+    by_shop = {}
+    for d in sorted(cands, key=lambda d: -d["score"]):
+        by_shop.setdefault(d["shop"], []).append(d)
+    site = [d for shop in by_shop.values() for d in shop[:PER_SHOP_SITE]]
+    with cf.ThreadPoolExecutor(12) as ex:
+        for d, f in zip(site, ex.map(lambda d: fetch_image(d["slug"], d["image_url"]), site)):
+            d["image"] = f
+    site = [d for d in site if d["image"]]
+    # Stories: one shop per Story, 6 deals not shown in the last REPEAT_AFTER_DAYS days; best shops first.
+    hist = json.loads(HIST.read_text()) if HIST.exists() else {}
+    cutoff = (dt.date.fromisoformat(TODAY) - dt.timedelta(days=REPEAT_AFTER_DAYS)).isoformat()
+    fresh = lambda d: d["slug"] not in hist or hist[d["slug"]] == TODAY or hist[d["slug"]] < cutoff
+    groups = []
+    for shop, ds in sorted(by_shop.items(), key=lambda kv: -sum(d["score"] for d in kv[1][:PER_STORY])):
+        g = [d for d in ds if d.get("image") and fresh(d)][:PER_STORY]
+        if len(g) >= 3:   # a Story needs at least 3 good deals
+            groups.append(g)
+    groups = groups[:DC_STORIES]
+    order = [d for g in groups for d in g]
+    rest = [d for d in site if d not in order]
+    deals = []
+    for n, d in enumerate(order + rest, 1):
+        story = next((k for k, g in enumerate(groups, 1) if d in g), None)
+        d.update(id=n, story=story, country="nl", store="daisycon",
+                 story_link=d["link"] + ("&" if "?" in d["link"] else "?") + f"ws=ig-dc{story}" if story else None)
+        d.pop("score", None); d.pop("save", None)
+        deals.append(d)
+    for d in order:
+        hist[d["slug"]] = TODAY
+    HIST.write_text(json.dumps(hist, indent=0, sort_keys=True))
+    (ROOT / "data" / "daisycon.json").write_text(json.dumps(
+        {"date": TODAY, "story_count": len(groups), "deals": deals}, indent=1, ensure_ascii=False))
+    print(f"daisycon: {len(deals)} deals on the site from {len(by_shop)} shops; {len(groups)} Stories: "
+          + ", ".join(f"{g[0]['shop']} ({len(g)})" for g in groups))
+
+
+if __name__ == "__main__":
+    main()

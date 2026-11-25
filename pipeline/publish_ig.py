@@ -52,7 +52,12 @@ def main():
     if not check_only:
         date = sys.argv[1] if len(sys.argv) > 1 else sorted(p for p in (ROOT / "dist" / "stories").iterdir() if p.is_dir())[-1].name
         amazon = os.environ.get("PUBLISH_AMAZON") == "1"   # hand-picked Amazon Stories instead of the Coolblue ones
-        man = json.loads((ROOT / "dist" / "stories" / date / ("amazon.json" if amazon else "stories.json")).read_text())
+        daisycon = os.environ.get("PUBLISH_DAISYCON") == "1"   # Daisycon shop Stories (12:00-13:00 Dutch time)
+        kind = "amazon" if amazon else "daisycon" if daisycon else ""
+        mf = ROOT / "dist" / "stories" / date / (f"{kind}.json" if kind else "stories.json")
+        if not mf.exists():
+            print(f"nothing to publish: {mf.name} missing for {date}"); return
+        man = json.loads(mf.read_text())
     me = call("GET", user, fields="username")
     quota = call("GET", f"{user}/content_publishing_limit", fields="quota_usage,config").get("data", [{}])[0]
     print(f"API ok for @{me.get('username')}; publishing quota used {quota.get('quota_usage')} of {quota.get('config', {}).get('quota_total')} per 24h", flush=True)
@@ -62,7 +67,7 @@ def main():
         for m in live:
             print(f"  {m.get('timestamp')} {m.get('media_type')} {m.get('id')}", flush=True)
         return
-    limit, reel = MAX_STORIES, os.environ.get("PUBLISH_REEL", "1") == "1" and not amazon
+    limit, reel = MAX_STORIES, os.environ.get("PUBLISH_REEL", "1") == "1" and not kind
     if os.environ.get("SCHEDULED") == "1":   # the morning run: gentle ramp, then Joseph's daily plan
         day = (dt.date.fromisoformat(date) - dt.date.fromisoformat(RAMP_START)).days
         if day == 0:
@@ -75,7 +80,7 @@ def main():
     # which Story numbers were already posted per date so the morning run never posts them twice.
     pub_file = ROOT / "data" / "ig_published.json"
     published = json.loads(pub_file.read_text() or "{}") if pub_file.exists() else {}
-    done = set(published.get(f"{date}{'-amazon' if amazon else ''}", []))
+    done = set(published.get(f"{date}{'-' + kind if kind else ''}", []))
     only = {int(x) for x in (os.environ.get("ONLY_STORIES") or "").replace(" ", "").split(",") if x}
     pool = [s for s in man["stories"] if s["no"] not in done and (not only or s["no"] in only)]
     if only:
@@ -95,7 +100,7 @@ def main():
             wait_ready(c)
         pid = call("POST", f"{user}/media_publish", creation_id=c)["id"]
         print(f"published deal {s['no']}: {s['name']} -> {pid}", flush=True)
-        done.add(s["no"]); published[f"{date}{'-amazon' if amazon else ''}"] = sorted(done)
+        done.add(s["no"]); published[f"{date}{'-' + kind if kind else ''}"] = sorted(done)
         pub_file.write_text(json.dumps(published, indent=1))
         time.sleep(5)
 

@@ -1,0 +1,112 @@
+name: Nookaro Daisycon
+
+# Joseph 2026-11-25: Daisycon shop Stories go out between 12:00 and 13:00 Dutch time.
+# GitHub starts scheduled runs 1-3 h late, so the run starts at 09:00 NL, prepares everything, then waits for 12:00 NL.
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+    inputs:
+      publish_instagram:
+        description: "Publish the Daisycon Stories to Instagram (waits for 12:00 Dutch time)"
+        type: boolean
+        default: true
+      wait_for_noon:
+        description: "Wait until 12:00 Dutch time before publishing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: daily          # never deploy at the same time as the Coolblue runs
+      cancel-in-progress: false
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Daisycon feeds -> deals
+        run: python pipeline/daisycon.py
+      - name: Site and Stories (Coolblue Stories keep today's numbers)
+        env:
+          SITE_ONLY: "1"
+        run: python pipeline/daily.py
+      - name: Deploy to Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.48.0"
+          command: deploy
+      - name: Keep the Story list for the publish job
+        uses: actions/upload-artifact@v4
+        with:
+          name: daisycon-stories
+          path: dist/stories/*/daisycon.json
+          if-no-files-found: warn
+      - name: Save Daisycon deals
+        if: ${{ always() }}
+        run: |
+          git config user.name "nookaro-bot"
+          git config user.email "deals@nookaro.com"
+          git add data/daisycon.json data/dc_story_history.json
+          git commit -m "Daisycon deals $(date -u +%F)" || echo "nothing to commit"
+          git pull --rebase --autostash || true
+          git push
+
+  publish:
+    needs: prepare
+    if: ${{ github.event_name == 'schedule' || inputs.publish_instagram }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      HAS_IG: ${{ secrets.IG_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: daisycon-stories
+          path: dist/stories
+      - name: Wait for 12:00 Dutch time
+        if: ${{ github.event_name == 'schedule' || inputs.wait_for_noon }}
+        run: |
+          python3 - <<'EOF'
+          import datetime as dt, time
+          from zoneinfo import ZoneInfo
+          nl = ZoneInfo("Europe/Amsterdam")
+          now = dt.datetime.now(nl)
+          target = now.replace(hour=12, minute=5, second=0, microsecond=0)
+          wait = (target - now).total_seconds()
+          print(f"now {now:%H:%M} NL; waiting {max(wait, 0) / 60:.0f} min")
+          if wait > 0:
+              time.sleep(wait)
+          EOF
+      - name: Publish Daisycon Stories
+        if: ${{ env.HAS_IG == 'true' }}
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          PUBLISH_DAISYCON: "1"
+          PUBLISH_REEL: "0"
+        run: python pipeline/publish_ig.py
+      - name: Remember what was posted
+        if: ${{ always() }}
+        run: |
+          git config user.name "nookaro-bot"
+          git config user.email "deals@nookaro.com"
+          git pull --rebase --autostash || true
+          touch data/ig_published.json && git add data/ig_published.json
+          git commit -m "Daisycon Stories posted $(date -u +%F)" || echo "nothing to commit"
+          git pull --rebase --autostash || true
+          git push

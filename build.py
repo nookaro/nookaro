@@ -3,7 +3,7 @@
 python3 build.py prod    -> dist/      clean URLs for Cloudflare Pages (nl/, nl/deal/1/)
 python3 build.py preview -> preview/   explicit index.html links, root page as fragment (artifact preview)
 """
-import html, json, os, shutil, sys
+import html, json, os, re, shutil, sys
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "prod"
 OUT = "dist" if MODE == "prod" else "preview"
@@ -364,6 +364,41 @@ def amz_card(here, d, i):
             f'<span class="go">Bekijk prijs &amp; korting op Amazon.nl →</span></div></a>')
 
 
+DC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "daisycon.json")
+DC = json.load(open(DC_PATH, encoding="utf-8")) if os.path.exists(DC_PATH) else {"deals": []}
+DC_DEALS = [d for d in DC["deals"] if d.get("image") and os.path.exists(os.path.join("data", "img", d["image"]))]
+
+
+def dc_key(shop):
+    return "dc-" + re.sub(r"[^a-z0-9]+", "-", shop.lower()).strip("-")
+
+
+def dc_card(here, d, i):
+    """Daisycon shop deal: photo, prices and the shop's own old price; links straight to the shop (affiliate link)."""
+    img = f'<img src="{asset(here, "deals/" + d["image"])}" alt="{esc(d["name"])}" loading="lazy">'
+    return (f'<a class="deal" data-store="{dc_key(d["shop"])}" data-cat="{d["cat"]}" data-q="{esc((d["name"] + " " + d["shop"]).lower())}" '
+            f'style="--s:var(--other);--i:{i}" href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
+            f'<div class="thumb photo"><span class="num">D{d["id"]}</span>{img}</div><div class="meta">'
+            f'<span class="store">Aanbieding · bij {esc(d["shop"])}</span><h2>{esc(d["name"])}</h2>'
+            f'<div class="row"><span class="was">{money(d["was"], "nl")}</span><span class="now">{money(d["price"], "nl")}</span>'
+            f'<span class="off">-{d["off"]}%</span></div><span class="small">Korting t.o.v. de van-prijs bij {esc(d["shop"])}</span></div></a>')
+
+
+def build_daisycon(L):
+    """Story pages for the Daisycon shop Stories: nookaro.com/nl/d/<k>/."""
+    if not DC_DEALS or L["lang"] != "nl" or L["country"] != "nl":
+        return
+    base = L["base"]
+    for k in sorted({d["story"] for d in DC_DEALS if d.get("story")}):
+        its = [d for d in DC_DEALS if d.get("story") == k]
+        here, h = f"{base}/d/{k}", f"{its[0]['shop']} deals"
+        back = f'<nav class="stories" aria-label="Stories"><div class="wrap"><a href="{link(here, base)}">← Alle deals</a></div></nav>'
+        body = (header(here, L) + back + f'<main class="wrap"><div class="head"><h1>{esc(h)}</h1><p class="date">Nederland · {DATE["nl"]}</p></div>'
+                f'<p class="notice">Prijzen uit de productfeed van {esc(its[0]["shop"])}; de actuele prijs zie je in de winkel.</p>'
+                f'<div class="list">{"".join(dc_card(here, d, i) for i, d in enumerate(its))}</div></main>' + footer(here, L))
+        write(page_path(base, "d", str(k)), head(f"{h} · Nookaro Nederland", f"Deals bij {its[0]['shop']}.", here, L["hl"], f"{SITE}/{here}/") + body + tail())
+
+
 def build_amazon(L):
     if not AMZ or L["lang"] != "nl" or L["country"] != "nl":
         return
@@ -399,16 +434,23 @@ def build_country(L):
             f'<h2>{esc(d["name"])}</h2><div class="row"><span class="was">{money(d["was"], lang)}</span>'
             f'<span class="now">{money(now_price(d), lang)}</span><span class="off">-{d["off"]}%</span></div>'
             f'<span class="small">{t["checked"].format(t=CHECKED)}</span></div></a>')
+    dcs = DC_DEALS if (L["country"] == "nl" and lang == "nl") else []
+    cards += [dc_card(here, d, len(cards) + i) for i, d in enumerate(dcs)]
+    for shop in sorted({d["shop"] for d in dcs}):
+        STORE_LABEL[dc_key(shop)] = shop
+    if dcs:
+        legend += '<span><i class="dot" style="background:var(--other)"></i>Meer winkels</span>'
     amz = AMZ["items"] if (AMZ and L["country"] == "nl" and lang == "nl") else []
     cards += [amz_card(here, d, len(cards) + i) for i, d in enumerate(amz)]
     if amz:
         legend += '<span><i class="dot" style="background:var(--amazon)"></i>Amazon.nl</span>'
     stores = [k for k in ["coolblue", "amazon", "bol", "joybuy", "mediamarkt"] if any(store_key(d["store"]) == k for d in deals) or (k == "amazon" and amz)]
-    present = ["all"] + [c for c in CATS[1:] if any(d["cat"] == c for d in deals) or any(d["cat"] == c for d in amz)]
+    stores += sorted({dc_key(d["shop"]) for d in dcs})
+    present = ["all"] + [c for c in CATS[1:] if any(d["cat"] == c for d in deals) or any(d["cat"] == c for d in amz) or any(d["cat"] == c for d in dcs)]
     cats = "".join(f'<button type="button" data-cat="{c}" aria-pressed="{str(c == "all").lower()}">{"Alle categorieën" if c == "all" and lang == "nl" else CAT_NAME[lang][c]}</button>' for c in present)
     shops = (f'<button type="button" data-store="all" aria-pressed="true">{CAT_NAME[lang]["all"]}</button>'
              + "".join(f'<button type="button" data-store="{k}" aria-pressed="false">{STORE_LABEL[k]}</button>' for k in stores))
-    if deals or amz:
+    if deals or amz or dcs:
         top = (f'<form class="search" role="search" onsubmit="return false"><label class="sr" for="q">{SEARCH[lang][2]}</label>'
                f'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>'
                f'<input id="q" type="search" name="q" placeholder="{SEARCH[lang][0]}" autocomplete="off" enterkeyhint="search"></form>'
@@ -420,7 +462,7 @@ def build_country(L):
     else:
         top, catnav = f'<p class="notice">{t["none"]}</p>', ""
     body = (header(here, L) + story_nav(here, L) + catnav +
-            f'<main class="wrap"><div class="head"><h1>{t["title"]}</h1><p class="date">{cname} · {DATE[lang]} · <span id="count">{t["deals_n"].format(n=len(deals) + len(amz))}</span></p></div>'
+            f'<main class="wrap"><div class="head"><h1>{t["title"]}</h1><p class="date">{cname} · {DATE[lang]} · <span id="count">{t["deals_n"].format(n=len(deals) + len(amz) + len(dcs))}</span></p></div>'
             f'{top}{join(t)}</main>' + footer(here, L))
     script = ('<script>(function(){var bs=document.querySelectorAll(".cats button[data-cat]"),ss=document.querySelectorAll(".cats button[data-store]"),cs=document.querySelectorAll(".deal"),c=document.getElementById("count"),'
               'q=document.getElementById("q"),e=document.getElementById("empty"),f=' + json.dumps(t["deals_n"]) + ',nf=' + json.dumps(SEARCH[lang][1]) + ',k="all",st="all";'
@@ -535,6 +577,8 @@ if __name__ == "__main__":
     for d in DEALS:
         if d.get("image"):
             shutil.copy(os.path.join("data", "img", d["image"]), os.path.join(OUT, "assets", "deals", d["image"]))
+    for d in DC_DEALS:
+        shutil.copy(os.path.join("data", "img", d["image"]), os.path.join(OUT, "assets", "deals", d["image"]))
     for L in LOCALES:
         build_country(L)
         build_info(L)
@@ -543,6 +587,7 @@ if __name__ == "__main__":
         for k, g in story_groups(L):
             build_story(L, k, g)
         build_amazon(L)
+        build_daisycon(L)
     build_root()
     if MODE == "prod":
         build_404()

@@ -86,6 +86,54 @@ def render_amazon_stories():
     print(f"amazon stories: {len(files)}")
 
 
+def fetch_dc_images():
+    """Daisycon photos are not in git: fetch them before every site build so the shop deals stay on the site."""
+    src = ROOT / "data" / "daisycon.json"
+    if not src.exists():
+        return
+    sys.path.insert(0, str(ROOT))
+    import concurrent.futures as cf
+    from pipeline.daisycon import fetch_image
+    deals = [d for d in json.loads(src.read_text())["deals"] if d.get("image")]
+    with cf.ThreadPoolExecutor(12) as ex:
+        ok = sum(1 for r in ex.map(lambda d: fetch_image(d["slug"], d["image_url"]), deals) if r)
+    print(f"daisycon images: {ok}/{len(deals)}")
+
+
+def render_daisycon_stories():
+    """Daisycon shop Stories (data/daisycon.json, one shop per Story): rendered on every run so each deploy keeps
+    them online; published by workflow daisycon.yml between 12:00 and 13:00 Dutch time."""
+    src = ROOT / "data" / "daisycon.json"
+    if not src.exists():
+        return
+    data = json.loads(src.read_text())
+    if data.get("date") != TODAY or not data.get("story_count"):
+        return
+    sys.path.insert(0, str(ROOT / "stories"))
+    sys.path.insert(0, str(ROOT))
+    import render_story
+    from pipeline.daisycon import fetch_image
+    groups = {}
+    for d in data["deals"]:
+        if d.get("story"):
+            if not d.get("image") or not (ROOT / "data" / "img" / d["image"]).exists():
+                d["image"] = fetch_image(d["slug"], d["image_url"])
+            if d.get("image"):
+                groups.setdefault(d["story"], []).append(dict(d, deal_no=f'D{d["id"]}', old_price=d["was"], kind="new", store="daisycon",
+                                                              store_label=d["shop"], image=str(ROOT / "data" / "img" / d["image"])))
+    nums = sorted(groups)
+    gs = [groups[k] for k in nums]
+    out = ROOT / "dist" / "stories" / TODAY
+    files = render_story.render_grids(gs, out, nums=nums, prefix="dc", path="d",
+                                      notes=[f"Korting t.o.v. de van-prijs bij {g[0]['store_label']}" for g in gs])
+    for f in files:
+        story_video(f)
+    manifest = [{"no": k, "file": f.name, "video": f.with_suffix(".mp4").name, "link": f"https://nookaro.com/nl/d/{n}/",
+                 "name": f"{g[0]['store_label']} deals {g[0]['id']}-{g[-1]['id']}"} for k, (n, g, f) in enumerate(zip(nums, gs, files), 1)]
+    (out / "daisycon.json").write_text(json.dumps({"date": TODAY, "stories": manifest}, indent=1, ensure_ascii=False))
+    print(f"daisycon stories: {len(files)}")
+
+
 def render_stories():
     sys.path.insert(0, str(ROOT / "stories"))
     import render_story
@@ -156,27 +204,33 @@ def main():
         feed, _ = download_feed()
         TODAY = json.loads((ROOT / "data" / "deals.json").read_text())["date"]
         sh(sys.executable, "pick_deals.py", str(feed.relative_to(ROOT)), "--prune")
+        fetch_dc_images()
         sh(sys.executable, "build.py", "prod")
         render_stories()
         render_amazon_stories()
+        render_daisycon_stories()
         render_share_story()
         render_reel()
         return
     if SITE_ONLY:
         TODAY = json.loads((ROOT / "data" / "deals.json").read_text())["date"]
         sh(sys.executable, "pick_deals.py", "--from-json")
+        fetch_dc_images()
         sh(sys.executable, "build.py", "prod")
         render_stories()
         render_amazon_stories()
+        render_daisycon_stories()
         render_share_story()
         render_reel()
         return
     feed, df = download_feed()
     update_history(df)
     sh(sys.executable, "pick_deals.py", str(feed.relative_to(ROOT)))
+    fetch_dc_images()
     sh(sys.executable, "build.py", "prod")
     render_stories()
     render_amazon_stories()
+    render_daisycon_stories()
     render_share_story()
     render_reel()
     # raw feeds are large; keep only today's locally (history keeps the prices)
