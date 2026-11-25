@@ -15,19 +15,21 @@ from pick_deals import category, slugify  # same categories and slugs as the Coo
 
 MEDIA_ID = 447809   # Daisycon media "Nookaro"
 # (program_id, feed standard_id, shop name, default category). Found 2026-11-25 by probing daisycon.io.
-# Left out: Gereedschapspecialist 13231 and Dealrunner 13293 (no old price in feed), refurbed 20160 (200k products,
+# Left out: HLN Shop 15148 (mostly Belgian trips, theatre, events and restaurant vouchers mixed with products),
+# Gereedschapspecialist 13231 and Dealrunner 13293 (no old price in feed), refurbed 20160 (200k products,
 # feed too big for now), Eufy 18489 (international feed, locale still to find).
 PROGRAMS = [
     (15574, 6, "Teufel", "tech"),
     (18088, 6, "Quadcopter-shop", "tech"),
     (9711, 6, "Remarkt", "tech"),
     (14372, 7, "Donnay", "sport"),
-    (15148, 1, "HLN Shop", "home"),
     (19568, 1, "Gabiona", "home"),
     (19165, 8, "DoubleDry", "home"),
     (16616, 1, "Mijn Hummeltje", "baby"),
 ]
-NOT_PRODUCTS = r"\b(verblijf|overnacht|hotel|arrangement|\d-daags|daagse|vakantie|reis|ticket|toegang|workshop|cadeaukaart|giftcard)\b"   # trips, tickets
+NOT_PRODUCTS = (r"(verblijf|overnacht|hotel|arrangement|stedentrip|citytrip|\d+\s*(dagen|nachten)|daags|daagse|thermae|wellness|"
+                r"sauna|vakantie|\breis|ticket|toegang|workshop|cadeaukaart|giftcard|bon\b)")   # trips, stays, tickets
+NO_STORY = {"Gabiona"}   # niche shop (gabion garden baskets): site only, no Stories
 MIN_PCT, MIN_SAVE, MIN_PRICE = 20, 15, 15     # real discount, at least €15 saved, no tiny items
 PER_SHOP_SITE = 24                           # best deals per shop on the site
 PER_STORY = 6
@@ -103,7 +105,7 @@ def candidates():
                 continue
             img = image_url(i)
             title = (i.get("title") or "").strip()
-            if not img or not title or not i.get("link") or re.search(NOT_PRODUCTS, title, re.I):
+            if not img or not title or not i.get("link") or re.search(NOT_PRODUCTS, f"{title} {(i.get('description_short') or i.get('description') or '')[:400]}", re.I):
                 continue
             key = re.sub(r"\s*[-–|]\s*(maat|size|kleur|color)\b.*$|\s+\b(XS|S|M|L|XL|XXL|\d{2,3})$", "", title, flags=re.I).lower()
             if key in seen:   # one size/colour per model
@@ -141,6 +143,8 @@ def main():
     fresh = lambda d: d["slug"] not in hist or hist[d["slug"]] == TODAY or hist[d["slug"]] < cutoff
     groups = []
     for shop, ds in sorted(by_shop.items(), key=lambda kv: -sum(d["score"] for d in kv[1][:PER_STORY])):
+        if shop in NO_STORY:
+            continue
         g = [d for d in ds if d.get("image") and fresh(d)][:PER_STORY]
         if len(g) >= 3:   # a Story needs at least 3 good deals
             groups.append(g)
