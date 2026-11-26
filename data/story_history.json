@@ -19,6 +19,10 @@
 "date": "2026-11-22",
 "price": 602.0
 },
+"adam-audio-d3v-wit": {
+"date": "2026-11-26",
+"price": 188.0
+},
 "aeg-ap72ub21es-7000-series": {
 "date": "2026-11-21",
 "price": 260.0
@@ -58,6 +62,10 @@
 "aeg-lx9-3-cr-lx9": {
 "date": "2026-11-24",
 "price": 161.0
+},
+"aeg-oa5nk40wb-steambake": {
+"date": "2026-11-26",
+"price": 672.0
 },
 "aeg-osc7n181es-7000": {
 "date": "2026-11-24",
@@ -260,8 +268,8 @@
 "price": 152.0
 },
 "asus-tuf-gaming-vg27aqm5a": {
-"date": "2026-11-14",
-"price": 218.0
+"date": "2026-11-26",
+"price": 184.0
 },
 "asus-tuf-gaming-z890-plus-wifi": {
 "date": "2026-11-17",
@@ -274,6 +282,10 @@
 "asus-vivobook-s-16-m3607ha-rp5ndw": {
 "date": "2026-11-18",
 "price": 799.0
+},
+"asus-vivobook-s16-s5608qa-mb255w": {
+"date": "2026-11-26",
+"price": 429.0
 },
 "atomos-shinobi-ii": {
 "date": "2026-11-21",
@@ -299,6 +311,10 @@
 "date": "2026-11-23",
 "price": 749.0
 },
+"be-acer-aspire-xc-102-i5624b": {
+"date": "2026-11-26",
+"price": 649.0
+},
 "be-aeg-tr86cbc86-absolutecare": {
 "date": "2026-11-19",
 "price": 699.0
@@ -323,6 +339,10 @@
 "date": "2026-11-23",
 "price": 869.0
 },
+"be-asus-tuf-gaming-16-fx610jh-tu007w-azerty": {
+"date": "2026-11-26",
+"price": 1099.0
+},
 "be-asus-vivobook-15-x1504ma-bq013w-be-azerty": {
 "date": "2026-11-23",
 "price": 549.0
@@ -335,6 +355,10 @@
 "date": "2026-11-23",
 "price": 549.0
 },
+"be-bissell-spotclean-hydrosteam-pro": {
+"date": "2026-11-26",
+"price": 199.0
+},
 "be-bk-profiline-pannenset-7-delig": {
 "date": "2026-11-20",
 "price": 149.0
@@ -342,6 +366,14 @@
 "be-bk-simply-ceramic-pannenset-11-delig": {
 "date": "2026-11-22",
 "price": 109.0
+},
+"be-bold-smart-lock-sx-33": {
+"date": "2026-11-26",
+"price": 159.0
+},
+"be-bold-smart-lock-sx-45": {
+"date": "2026-11-26",
+"price": 159.0
 },
 "be-bosch-smv6zcx13e": {
 "date": "2026-11-18",
@@ -358,6 +390,10 @@
 "be-bose-quietcomfort-earbuds-lichtblauw": {
 "date": "2026-11-25",
 "price": 109.0
+},
+"be-bose-quietcomfort-ultra-earbuds-2e-gen-zwart": {
+"date": "2026-11-26",
+"price": 199.0
 },
 "be-bose-ultra-open-earbuds-wit": {
 "date": "2026-11-20",
@@ -387,9 +423,17 @@
 "date": "2026-11-21",
 "price": 199.0
 },
+"be-bowers-wilkins-px7-s3-zwart": {
+"date": "2026-11-26",
+"price": 299.0
+},
 "be-braun-multimix-5-hm5107wh-wit": {
 "date": "2026-11-18",
 "price": 52.0
+},
+"be-braun-smart-ipl-skin-i-expert-pro-7-pl7211": {
+"date": "2026-11-26",
+"price": 359.0
 },
 "be-calor-care-for-you-yt2020": {
 "date": "2026-11-22",
@@ -450,6 +494,10 @@
 "be-eufy-c20-omni": {
 "date": "2026-11-25",
 "price": 299.0
+},
+"be-eufy-omni-c28-wit": {
+"date": "2026-11-26",
+"price": 429.0
 },
 "be-eufy-x10-pro-omni-white": {
 "date": "2026-11-18",
@@ -535,6 +583,10 @@
 "date": "2026-11-18",
 "price": 589.0
 },
+"be-lenovo-chromebook-14m8911-83sx0056mb-azerty": {
+"date": "2026-11-26",
+"price": 329.0
+},
 "be-lenovo-chromebook-15itn10-83t10038mb-azerty": {
 "date": "2026-11-24",
 "price": 329.0
@@ -570,6 +622,10 @@
 "be-lenovo-loq-tower-26adr10-91df008qmh": {
 "date": "2026-11-18",
 "price": 1399.0
+},
+"be-lg-27up83ak-w": {
+"date": "2026-11-26",
+"price": 209.0
 },
 "be-lg-led-98-nu900-2026": {
 "date": "2026-11-23",
@@ -695,6 +751,14 @@
 "date": "2026-11-20",
 "price": 147.0
 },
+"be-philips-hue-lily-starter-pack-white-and-color-pr": {
+"date": "2026-11-26",
+"price": 330.0
+},
+"be-philips-hue-lily-white-and-color-5-pack": {
+"date": "2026-11-26",
+"price": 418.0
+},
 "be-philips-perfectcare-elite-gc9650-80": {
 "date": "2026-11-21",
 "price": 219.0
@@ -759,6 +823,10 @@
 "date": "2026-11-22",
 "price": 799.0
 },
+"be-samsung-galaxy-book6-np740vjk-kg6be-azerty": {
+"date": "2026-11-26",
+"price": 599.0
+},
 "be-samsung-galaxy-book6-pro-oled-copilot-pc-np960xj": {
 "date": "2026-11-25",
 "price": 2649.0
@@ -778,6 +846,14 @@
 "be-samsung-galaxy-s26-plus-256gb-zwart-5g": {
 "date": "2026-11-18",
 "price": 849.0
+},
+"be-samsung-galaxy-tab-s10-fe-10-9-inch-128gb-wifi-g": {
+"date": "2026-11-26",
+"price": 399.0
+},
+"be-samsung-hw-qs90h-2026": {
+"date": "2026-11-26",
+"price": 599.0
 },
 "be-samsung-mini-led-85-m73h-2026": {
 "date": "2026-11-25",
@@ -814,6 +890,10 @@
 "be-sonos-beam-gen2-zwart": {
 "date": "2026-11-24",
 "price": 349.0
+},
+"be-soundcore-aerofit-pro-zwart": {
+"date": "2026-11-26",
+"price": 100.0
 },
 "be-soundcore-sleep-a30-wit": {
 "date": "2026-11-24",
@@ -862,6 +942,10 @@
 "be-xgimi-horizon-20-max": {
 "date": "2026-11-19",
 "price": 1999.0
+},
+"be-xgimi-mogo-2-pro-gtv": {
+"date": "2026-11-26",
+"price": 299.0
 },
 "be-xgimi-mogo-4-bundel": {
 "date": "2026-11-24",
@@ -937,6 +1021,10 @@
 },
 "bold-smart-lock-sx-35": {
 "date": "2026-11-19",
+"price": 159.0
+},
+"bold-smart-lock-sx-43": {
+"date": "2026-11-26",
 "price": 159.0
 },
 "bold-smart-lock-sx-45": {
@@ -1015,9 +1103,17 @@
 "date": "2026-11-22",
 "price": 44.0
 },
+"bosch-mfws860m-serie-8": {
+"date": "2026-11-26",
+"price": 131.0
+},
 "bosch-multipower-series-6-mfws640b": {
 "date": "2026-11-14",
 "price": 117.0
+},
+"bosch-multitalent-8-mc812m865": {
+"date": "2026-11-26",
+"price": 187.0
 },
 "bosch-mum58251-wit": {
 "date": "2026-11-14",
@@ -1030,6 +1126,10 @@
 "bosch-power-for-all-36v-2-0-ah-li-ion-accu": {
 "date": "2026-11-14",
 "price": 142.0
+},
+"bosch-professional-gll-20-22-g-set": {
+"date": "2026-11-26",
+"price": 135.0
 },
 "bosch-pxx975dc1e": {
 "date": "2026-11-19",
@@ -1183,6 +1283,10 @@
 "date": "2026-11-17",
 "price": 50.0
 },
+"braun-multiquick-7-mq7005wh-wit": {
+"date": "2026-11-26",
+"price": 52.0
+},
 "braun-series-7-72-c7650cc-goud": {
 "date": "2026-11-24",
 "price": 222.0
@@ -1244,8 +1348,8 @@
 "price": 180.0
 },
 "canon-maxify-gx7150": {
-"date": "2026-11-23",
-"price": 426.0
+"date": "2026-11-26",
+"price": 394.0
 },
 "canon-pixma-ts7750i": {
 "date": "2026-11-20",
@@ -1258,6 +1362,10 @@
 "canon-powershot-sx740hs-lite-travel-kit-zwart": {
 "date": "2026-11-19",
 "price": 454.0
+},
+"canon-rf-24-105mm-f-4l-is-usm": {
+"date": "2026-11-26",
+"price": 975.0
 },
 "canon-rf-s-10-18mm-f-4-5-6-3": {
 "date": "2026-11-20",
@@ -1272,8 +1380,8 @@
 "price": 225.0
 },
 "canon-selphy-qx20-rood": {
-"date": "2026-11-17",
-"price": 106.0
+"date": "2026-11-26",
+"price": 98.0
 },
 "casio-casiotone-ct-s100-zwart": {
 "date": "2026-11-14",
@@ -1323,13 +1431,17 @@
 "date": "2026-11-14",
 "price": 352.0
 },
+"denver-pff-2160": {
+"date": "2026-11-26",
+"price": 162.0
+},
 "denver-pff-3260": {
 "date": "2026-11-15",
 "price": 341.0
 },
 "dewalt-dcf809l2t-qw": {
-"date": "2026-11-25",
-"price": 188.0
+"date": "2026-11-26",
+"price": 177.0
 },
 "dewalt-dck706p3t-qw-combiset": {
 "date": "2026-11-21",
@@ -1479,6 +1591,10 @@
 "date": "2026-11-19",
 "price": 1099.0
 },
+"dreame-aqua-air": {
+"date": "2026-11-26",
+"price": 359.0
+},
 "dreame-l10s-ultra-gen-3-set": {
 "date": "2026-11-18",
 "price": 329.0
@@ -1556,8 +1672,8 @@
 "price": 116.0
 },
 "dyson-pencilvac-fluffycones": {
-"date": "2026-11-25",
-"price": 309.0
+"date": "2026-11-26",
+"price": 287.0
 },
 "dyson-purifier-big-quiet-formaldehyde-bp04": {
 "date": "2026-11-14",
@@ -1662,6 +1778,10 @@
 "eufy-robovac-x8-pro-ses": {
 "date": "2026-11-18",
 "price": 309.0
+},
+"eurom-alutherm-2500-wifi": {
+"date": "2026-11-26",
+"price": 169.0
 },
 "eurom-alutherm-2500-wifi-zwart": {
 "date": "2026-11-18",
@@ -1844,8 +1964,8 @@
 "price": 359.0
 },
 "harman-kardon-onyx-studio-9-zwart": {
-"date": "2026-11-25",
-"price": 196.0
+"date": "2026-11-26",
+"price": 182.0
 },
 "harman-kardon-soundsticks-5-wit": {
 "date": "2026-11-15",
@@ -1884,8 +2004,8 @@
 "price": 242.0
 },
 "hp-officejet-pro-8122e": {
-"date": "2026-11-20",
-"price": 101.0
+"date": "2026-11-26",
+"price": 93.0
 },
 "hp-omnibook-3-ai-pc-16-bw0970ndx": {
 "date": "2026-11-18",
@@ -1895,6 +2015,14 @@
 "date": "2026-11-22",
 "price": 669.0
 },
+"hp-omnibook-5-ai-pc-oled-14-mh0050ndx": {
+"date": "2026-11-26",
+"price": 629.0
+},
+"hp-omnibook-5-ai-pc-oled-14-mh0051ndx": {
+"date": "2026-11-26",
+"price": 629.0
+},
 "hp-probook-4-g2a-16-e08z9et-qwerty": {
 "date": "2026-11-23",
 "price": 1099.0
@@ -1902,6 +2030,10 @@
 "hp-usb-c-65w-laptop-oplader": {
 "date": "2026-11-14",
 "price": 70.0
+},
+"hp-victus-15-fa2050nd": {
+"date": "2026-11-26",
+"price": 999.0
 },
 "htc-vive-eagle-ai-bril-transparant-rechthoekig-z": {
 "date": "2026-11-21",
@@ -2212,8 +2344,8 @@
 "price": 138.0
 },
 "kitchenaid-artisan-waterkoker-tingrijs": {
-"date": "2026-11-17",
-"price": 144.0
+"date": "2026-11-26",
+"price": 135.0
 },
 "kitchenaid-classic-forged-koekenpannenset-24-28-": {
 "date": "2026-11-17",
@@ -2222,6 +2354,10 @@
 "kitchenaid-go-draadloze-blender-5ksbr256bm": {
 "date": "2026-11-17",
 "price": 111.0
+},
+"kobo-libra-colour-zwart": {
+"date": "2026-11-26",
+"price": 229.0
 },
 "kodak-az528-blauw": {
 "date": "2026-11-25",
@@ -2447,6 +2583,10 @@
 "date": "2026-11-14",
 "price": 52.0
 },
+"miele-blizzard-cx1-comfort-powerline-obsidiaanzw": {
+"date": "2026-11-26",
+"price": 307.0
+},
 "miele-blizzard-cx1-parquet-powerline-techblauw": {
 "date": "2026-11-14",
 "price": 354.0
@@ -2542,6 +2682,10 @@
 "mova-z70-ultra-roller-complete-black": {
 "date": "2026-11-19",
 "price": 799.0
+},
+"msi-cyborg-15-black-edition-a13veo-2486nl": {
+"date": "2026-11-26",
+"price": 929.0
 },
 "msi-cyborg-15-c13weo-279nl": {
 "date": "2026-11-20",
@@ -2659,6 +2803,10 @@
 "date": "2026-11-20",
 "price": 106.0
 },
+"ninja-slushi-max-ijsmachine-blauw-fs605eubl": {
+"date": "2026-11-26",
+"price": 163.0
+},
 "nintendo-switch-joy-con-set-splatoon-groen-roze": {
 "date": "2026-11-17",
 "price": 73.0
@@ -2755,6 +2903,10 @@
 "date": "2026-11-20",
 "price": 249.0
 },
+"oura-ring-4-maat-12-zilver": {
+"date": "2026-11-26",
+"price": 249.0
+},
 "oura-ring-4-maat-14-goud": {
 "date": "2026-11-14",
 "price": 208.0
@@ -2807,6 +2959,10 @@
 "date": "2026-11-18",
 "price": 359.0
 },
+"philips-27e1n5600he-00": {
+"date": "2026-11-26",
+"price": 169.0
+},
 "philips-4000-serie-hu4210-04": {
 "date": "2026-11-17",
 "price": 89.0
@@ -2822,6 +2978,10 @@
 "philips-7000-series-bhd723-10": {
 "date": "2026-11-17",
 "price": 89.0
+},
+"philips-7000-series-pastamaker-hr2660-00": {
+"date": "2026-11-26",
+"price": 149.0
 },
 "philips-8000-serie-performer-led-xd8152-12": {
 "date": "2026-11-14",
@@ -2883,6 +3043,10 @@
 "date": "2026-11-14",
 "price": 349.0
 },
+"philips-bhs752-00-donkerpaars-metallic": {
+"date": "2026-11-26",
+"price": 44.0
+},
 "philips-cafe-aromis-8000-serie-ep8757-92": {
 "date": "2026-11-24",
 "price": 730.0
@@ -2918,6 +3082,10 @@
 "philips-hue-appear-muurlamp-white-and-color-zwar": {
 "date": "2026-11-23",
 "price": 375.0
+},
+"philips-hue-aurelle-white-ambiance-wit-rond": {
+"date": "2026-11-26",
+"price": 87.0
 },
 "philips-hue-bedrade-wandschakelaarmodule-voor-sl": {
 "date": "2026-11-14",
@@ -2980,8 +3148,8 @@
 "price": 109.0
 },
 "philips-hue-infuse-l-plafondlamp-white-and-color": {
-"date": "2026-11-14",
-"price": 190.0
+"date": "2026-11-26",
+"price": 165.0
 },
 "philips-hue-lightguide-globe-xl-white-and-color-": {
 "date": "2026-11-15",
@@ -3006,6 +3174,10 @@
 "philips-hue-outdoor-lightstrip": {
 "date": "2026-11-24",
 "price": 140.0
+},
+"philips-hue-pillar-opbouwspot-white-ambiance-wit": {
+"date": "2026-11-26",
+"price": 43.0
 },
 "philips-hue-play-gradient-led-strip-voor-75-tot-": {
 "date": "2026-11-15",
@@ -3047,9 +3219,13 @@
 "date": "2026-11-17",
 "price": 54.0
 },
+"philips-hue-xamento-l-badkamerplafondlamp-wit": {
+"date": "2026-11-26",
+"price": 165.0
+},
 "philips-l-or-barista-sublime-lm9012-60-zwart": {
-"date": "2026-11-22",
-"price": 69.0
+"date": "2026-11-26",
+"price": 65.0
 },
 "philips-oneup-5000-series-xv5113-01-oranje-editi": {
 "date": "2026-11-14",
@@ -3076,8 +3252,8 @@
 "price": 377.0
 },
 "philips-senseo-maestro-csa260-10-wit": {
-"date": "2026-11-25",
-"price": 76.0
+"date": "2026-11-26",
+"price": 72.0
 },
 "philips-senseo-maestro-csa260-50-grijs": {
 "date": "2026-11-14",
@@ -3107,6 +3283,10 @@
 "date": "2026-11-25",
 "price": 179.0
 },
+"pico-4-ultra-256gb": {
+"date": "2026-11-26",
+"price": 500.0
+},
 "playseat-evolution-alcantara": {
 "date": "2026-11-14",
 "price": 215.0
@@ -3134,6 +3314,10 @@
 "polk-audio-monitor-xt15": {
 "date": "2026-11-15",
 "price": 133.0
+},
+"poly-voyager-surround-80-uc-office-headset": {
+"date": "2026-11-26",
+"price": 157.0
 },
 "pro-ject-e1-2-bruin": {
 "date": "2026-11-16",
@@ -3219,6 +3403,10 @@
 "date": "2026-11-14",
 "price": 124.0
 },
+"rexel-optimum-autofeed-90x-p4": {
+"date": "2026-11-26",
+"price": 187.0
+},
 "ricoh-gr-iv": {
 "date": "2026-11-20",
 "price": 963.0
@@ -3296,16 +3484,16 @@
 "price": 260.0
 },
 "rowenta-x-clean-7-gz5735": {
-"date": "2026-11-25",
-"price": 252.0
+"date": "2026-11-26",
+"price": 234.0
 },
 "rowenta-x-force-flex-14-60-rh99c3": {
 "date": "2026-11-18",
 "price": 279.0
 },
 "sage-nespresso-creatista-plus-sne800btr-black-tr": {
-"date": "2026-11-25",
-"price": 357.0
+"date": "2026-11-26",
+"price": 337.0
 },
 "sage-the-luxe-brewer-thermal": {
 "date": "2026-11-25",
@@ -3338,6 +3526,10 @@
 "samsung-65-the-frame-pro-ls03fw-4k-2025": {
 "date": "2026-11-24",
 "price": 1033.0
+},
+"samsung-75-the-frame-pro-ls03fw-4k-2025": {
+"date": "2026-11-26",
+"price": 1571.0
 },
 "samsung-9100-pro-2tb-heatsink-pcie-5-0-m-2-ssd": {
 "date": "2026-11-14",
@@ -3403,6 +3595,10 @@
 "date": "2026-11-14",
 "price": 1839.0
 },
+"samsung-galaxy-s26-ultra-256gb-lichtblauw-5g": {
+"date": "2026-11-26",
+"price": 999.0
+},
 "samsung-galaxy-s26fe-256gb-groen-5g": {
 "date": "2026-11-14",
 "price": 783.0
@@ -3422,6 +3618,14 @@
 "samsung-galaxy-tab-s10-fe-10-9-inch-128gb-wifi-5": {
 "date": "2026-11-25",
 "price": 489.0
+},
+"samsung-galaxy-tab-s10-fe-10-9-inch-128gb-wifi-g": {
+"date": "2026-11-26",
+"price": 395.0
+},
+"samsung-galaxy-tab-s10-fe-plus-book-case-zwart": {
+"date": "2026-11-26",
+"price": 77.0
 },
 "samsung-galaxy-tab-s10-lite-10-9-inch-128gb-wifi": {
 "date": "2026-11-24",
@@ -3484,8 +3688,8 @@
 "price": 2064.0
 },
 "samsung-hw-q600h-2026": {
-"date": "2026-11-23",
-"price": 265.0
+"date": "2026-11-26",
+"price": 236.0
 },
 "samsung-hw-qs90h-2026": {
 "date": "2026-11-20",
@@ -3496,8 +3700,8 @@
 "price": 316.0
 },
 "samsung-mc32dg7646kke1": {
-"date": "2026-11-23",
-"price": 276.0
+"date": "2026-11-26",
+"price": 227.0
 },
 "samsung-micro-rgb-55-r85h-2026": {
 "date": "2026-11-18",
@@ -3534,6 +3738,10 @@
 "samsung-oled-42-s90h-2026": {
 "date": "2026-11-19",
 "price": 1049.0
+},
+"samsung-oled-55-s83h-2026": {
+"date": "2026-11-26",
+"price": 899.0
 },
 "samsung-oled-65-s90h-2026": {
 "date": "2026-11-21",
@@ -3583,6 +3791,10 @@
 "date": "2026-11-22",
 "price": 649.0
 },
+"sandisk-extreme-portable-ssd-v3-2tb": {
+"date": "2026-11-26",
+"price": 410.0
+},
 "sandisk-extreme-pro-512gb-cfexpress-type-b": {
 "date": "2026-11-24",
 "price": 407.0
@@ -3619,6 +3831,10 @@
 "date": "2026-11-17",
 "price": 415.0
 },
+"sennheiser-ie-200-zwart": {
+"date": "2026-11-26",
+"price": 101.0
+},
 "sennheiser-momentum-true-wireless-4-zwart": {
 "date": "2026-11-15",
 "price": 148.0
@@ -3650,6 +3866,10 @@
 "siemens-ed751hsc1e": {
 "date": "2026-11-20",
 "price": 437.0
+},
+"siemens-et81rbha1d": {
+"date": "2026-11-26",
+"price": 357.0
 },
 "siemens-wq33g2d0nl": {
 "date": "2026-11-14",
@@ -3719,6 +3939,10 @@
 "date": "2026-11-21",
 "price": 81.0
 },
+"sonos-move-vervangbare-batterij-kit-wit": {
+"date": "2026-11-26",
+"price": 58.0
+},
 "sony-bravia-theatre-bar-8-home-cinema-set": {
 "date": "2026-11-21",
 "price": 1319.0
@@ -3751,6 +3975,14 @@
 "date": "2026-11-24",
 "price": 1029.0
 },
+"sony-fe-85mm-f-1-8": {
+"date": "2026-11-26",
+"price": 336.0
+},
+"sony-inzone-h9-ii-gaming-headset-ps5-en-pc-zwart": {
+"date": "2026-11-26",
+"price": 169.0
+},
 "sony-inzone-kbd-h75-gaming-toetsenbord": {
 "date": "2026-11-18",
 "price": 149.0
@@ -3778,6 +4010,10 @@
 "sony-ult-field-3-zwart": {
 "date": "2026-11-17",
 "price": 89.0
+},
+"sony-ult-mic-microfoonset-zwart": {
+"date": "2026-11-26",
+"price": 93.0
 },
 "sony-wf-c510-geel": {
 "date": "2026-11-18",
@@ -3860,8 +4096,8 @@
 "price": 91.0
 },
 "tefal-easy-fry-grill-ey905b10": {
-"date": "2026-11-25",
-"price": 98.0
+"date": "2026-11-26",
+"price": 91.0
 },
 "tefal-easy-fry-grill-precision-xl-ey5058": {
 "date": "2026-11-14",
@@ -3904,12 +4140,12 @@
 "price": 225.0
 },
 "thrustmaster-t248r-playstation-pc": {
-"date": "2026-11-14",
-"price": 223.0
+"date": "2026-11-26",
+"price": 197.0
 },
 "thrustmaster-t598-direct-drive-racestuur": {
-"date": "2026-11-25",
-"price": 327.0
+"date": "2026-11-26",
+"price": 302.0
 },
 "tp-link-archer-be800": {
 "date": "2026-11-22",
@@ -3962,6 +4198,10 @@
 "unifi-switch-flex-xg": {
 "date": "2026-11-17",
 "price": 314.0
+},
+"venta-lw25-comfort-plus-zwart": {
+"date": "2026-11-26",
+"price": 203.0
 },
 "vitamix-ascent-a3500i-brushed": {
 "date": "2026-11-16",
