@@ -37,6 +37,7 @@ TT_FEEDS = [
 ]
 TT_URL = ("https://pf.tradetracker.net/?aid=520179&encoding=utf-8&type=json&fid={}"
           "&filter_html=1&filter_stock=1&categoryType=2&additionalType=2")
+FASHION = r"(kleding|\bdames|\bheren|jas\b|jassen|trui|vest\b|broek|jurk|jumpsuit|blouse|shirt|sokken|ondergoed|pyjama|lingerie|schoenen)"
 NOT_PRODUCTS = (r"(verblijf|overnacht|hotel|arrangement|stedentrip|citytrip|\d+\s*(dagen|nachten)|daags|daagse|thermae|wellness|"
                 r"sauna|vakantie|\breis|ticket|toegang|workshop|cadeaukaart|giftcard|bon\b)")   # trips, stays, tickets
 NO_STORY = {"Gabiona"}   # niche shop (gabion garden baskets): site only, no Stories
@@ -155,8 +156,11 @@ def candidates():
                 continue
             title = re.sub(r"^[\"'“”]+|[\"'“”]+", "", title).strip()
             key = re.sub(r"\s*[-–|]\s*(maat|size|kleur|color)\b.*$|\s+\b(XS|S|M|L|XL|XXL|\d{2,3})$", "", title, flags=re.I).lower()
-            key = re.sub(r"\b(zwart|wit|white|black|grijs|grey|gray|blauw|blue|rood|red|groen|green|beige|bruin|brown|antraciet|anthracite)\b", "", key)
-            key = re.sub(r"\s+", " ", key).strip()
+            key = re.sub(r"\([^)]*\)", "", key)   # "(beige)"
+            key = re.sub(r"\b(licht|donker|midden|mint|gebroken|off)?(zwart|wit|white|black|grijs|grey|gray|blauw|blue|rood|red|groen|green|"
+                         r"beige|bruin|brown|antraciet|anthracite|roze|pink|ecru|geel|yellow|paars|oranje|zilver|silver|goud|gold)\b", "", key)
+            model = re.findall(r"\b(?!\d+x\d+)(?=[a-z0-9-]*\d)(?=[a-z0-9-]*[a-z])[a-z0-9-]{5,}\b", key)   # model code, e.g. qe55s83h
+            key = model[0] if model else re.sub(r"\s+", " ", key).strip()
             if key in seen:   # one size/colour per model
                 continue
             seen.add(key)
@@ -166,6 +170,8 @@ def candidates():
             name = title if not brand or title.lower().startswith(brand.lower()) else f"{brand} {title}"
             name = re.sub(r"\b(\w+)\s+\1\b", r"\1", name, flags=re.I)   # "Donnay Donnay ..."
             cat = category(name, i.get("category_path") or i.get("category") or "")
+            if re.search(FASHION, f"{name} {i.get('category_path') or ''}", re.I):
+                cat = "sport"   # "Sport & mode"
             if cat == "tech" and cat0 != "tech":
                 cat = cat0
             out.append(dict(shop=shop, network=network, program_id=pid, slug="dc-" + slugify(f"{shop} {name}")[:80], name=name[:120], brand=brand,
