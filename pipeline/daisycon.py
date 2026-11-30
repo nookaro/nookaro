@@ -31,11 +31,12 @@ NOT_PRODUCTS = (r"(verblijf|overnacht|hotel|arrangement|stedentrip|citytrip|\d+\
                 r"sauna|vakantie|\breis|ticket|toegang|workshop|cadeaukaart|giftcard|bon\b)")   # trips, stays, tickets
 NO_STORY = {"Gabiona"}   # niche shop (gabion garden baskets): site only, no Stories
 MIN_PCT, MIN_SAVE, MIN_PRICE = 20, 15, 15     # real discount, at least €15 saved, no tiny items
-PER_SHOP_SITE = 60                           # best deals per shop on the site (Stories come from these)
+PER_SHOP_SITE = 100                          # best deals per shop on the site (Stories come from these)
 PER_STORY = 6
 DC_STORIES = int(os.environ.get("DC_STORIES") or 6)   # Joseph 2026-11-25: at least 6 Daisycon Stories a day
 DC_STORIES_MAX = 8
 REPEAT_AFTER_DAYS = 7
+MIN_GAP_DAYS = 2   # top-up: a deal may come back after 2 days when there are not enough fresh deals
 TODAY = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date().isoformat()
 HIST = ROOT / "data" / "dc_story_history.json"
 IMG = ROOT / "data" / "img"
@@ -141,29 +142,41 @@ def main():
         for d, f in zip(site, ex.map(lambda d: fetch_image(d["slug"], d["image_url"]), site)):
             d["image"] = f
     site = [d for d in site if d["image"]]
-    # Stories: one shop per Story, 6 deals not shown in the last REPEAT_AFTER_DAYS days; best shops first.
+    # Stories: one shop per Story, 6 deals; best shops first, shops take turns so the day is varied.
+    # 2026-11-30: with few Daisycon shops the fresh deals ran out after 3 days (0 Stories on 29-30 Nov), so:
+    # first deals not shown in the last REPEAT_AFTER_DAYS days; if that gives fewer than DC_STORIES Stories,
+    # top up with deals shown longest ago (at least MIN_GAP_DAYS ago).
     hist = json.loads(HIST.read_text()) if HIST.exists() else {}
-    cutoff = (dt.date.fromisoformat(TODAY) - dt.timedelta(days=REPEAT_AFTER_DAYS)).isoformat()
-    fresh = lambda d: d["slug"] not in hist or hist[d["slug"]] == TODAY or hist[d["slug"]] < cutoff
-    # Every shop gives Stories of 6 fresh deals; shops take turns (best shop first) so the day is varied.
-    # If that gives fewer than DC_STORIES, shops with more deals give extra Stories (still no repeats within 7 days).
-    queues = []
-    for shop, ds in sorted(by_shop.items(), key=lambda kv: -sum(d["score"] for d in kv[1][:PER_STORY])):
-        if shop in NO_STORY:
-            continue
-        f = [d for d in ds if d.get("image") and fresh(d)]
-        chunks = [f[i:i + PER_STORY] for i in range(0, len(f), PER_STORY)]
-        chunks = [c for c in chunks if len(c) >= 3]   # a Story needs at least 3 good deals
-        if chunks:
-            queues.append(chunks)
-    groups = []
-    while queues and len(groups) < DC_STORIES_MAX:
-        for q in list(queues):
-            if q and len(groups) < DC_STORIES_MAX:
-                groups.append(q.pop(0))
-        queues = [q for q in queues if q]
-        if len(groups) >= DC_STORIES:
-            break
+    today = dt.date.fromisoformat(TODAY)
+    cutoff = (today - dt.timedelta(days=REPEAT_AFTER_DAYS)).isoformat()
+    gap = (today - dt.timedelta(days=MIN_GAP_DAYS)).isoformat()
+    shown = lambda d: hist.get(d["slug"]) if hist.get(d["slug"]) != TODAY else None
+    shops = [(shop, [d for d in ds if d.get("image")]) for shop, ds in
+             sorted(by_shop.items(), key=lambda kv: -sum(d["score"] for d in kv[1][:PER_STORY])) if shop not in NO_STORY]
+
+    def plan(ok, order_key):
+        queues = []
+        for shop, ds in shops:
+            f = sorted([d for d in ds if ok(d)], key=order_key)
+            chunks = [c for c in (f[i:i + PER_STORY] for i in range(0, len(f), PER_STORY)) if len(c) >= 3]
+            if chunks:
+                queues.append(chunks)
+        out = []
+        while queues and len(out) < DC_STORIES:
+            for q in list(queues):
+                if q and len(out) < DC_STORIES:
+                    out.append(q.pop(0))
+            queues = [q for q in queues if q]
+        return out
+
+    groups = plan(lambda d: not shown(d) or shown(d) < cutoff, lambda d: -d["score"])
+    if len(groups) < DC_STORIES:
+        used = {d["slug"] for g in groups for d in g}
+        extra = plan(lambda d: d["slug"] not in used and shown(d) and cutoff <= shown(d) <= gap,
+                     lambda d: (shown(d), -d["score"]))   # longest ago first
+        extra = extra[:DC_STORIES - len(groups)]
+        groups += extra
+        print(f"daisycon: topped up with {len(extra)} Stories of deals shown at least {MIN_GAP_DAYS} days ago")
     groups = groups[:max(DC_STORIES, len(groups))][:DC_STORIES_MAX]
     order = [d for g in groups for d in g]
     rest = [d for d in site if d not in order]
