@@ -157,7 +157,7 @@ def candidates():
             title = re.sub(r"^[\"'“”]+|[\"'“”]+", "", title).strip()
             key = re.sub(r"\s*[-–|]\s*(maat|size|kleur|color)\b.*$|\s+\b(XS|S|M|L|XL|XXL|\d{2,3})$", "", title, flags=re.I).lower()
             key = re.sub(r"\([^)]*\)", "", key)   # "(beige)"
-            key = re.sub(r"\b(licht|donker|midden|mint|gebroken|off)?(zwart|wit|white|black|grijs|grey|gray|blauw|blue|rood|red|groen|green|"
+            key = re.sub(r"\b(licht|donker|midden|mint|gebroken|off)? ?(zwart|wit|white|black|grijs|grey|gray|blauw|blue|rood|red|groen|green|"
                          r"beige|bruin|brown|antraciet|anthracite|roze|pink|ecru|geel|yellow|paars|oranje|zilver|silver|goud|gold)\b", "", key)
             model = re.findall(r"\b(?!\d+x\d+)(?=[a-z0-9-]*\d)(?=[a-z0-9-]*[a-z])[a-z0-9-]{5,}\b", key)   # model code, e.g. qe55s83h
             key = model[0] if model else re.sub(r"\s+", " ", key).strip()
