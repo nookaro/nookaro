@@ -3,7 +3,23 @@ on: workflow_dispatch
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-      - run: python3 pipeline/tt_probe.py
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Dry run of the shop deals (nothing committed)
+        run: |
+          python3 pipeline/daisycon.py
+          python3 - <<'PY'
+          import json, collections
+          d = json.load(open("data/daisycon.json"))
+          print(collections.Counter(x["shop"] for x in d["deals"]))
+          for x in d["deals"]:
+              if x["story"]:
+                  print(x["story"], x["shop"], x["off"], x["price"], x["was"], x["name"][:70], x["image"])
+          for x in [x for x in d["deals"] if x["shop"] in ("Expert", "HEMA")][:25]:
+              print("site", x["shop"], x["off"], x["price"], x["was"], x["cat"], x["name"][:70])
+          PY

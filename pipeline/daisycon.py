@@ -1,4 +1,4 @@
-"""Daisycon deals: fetch the product feeds of our approved campaigns, keep real discounts, write data/daisycon.json.
+"""Shop deals from Daisycon and TradeTracker (since 2026-11-30): fetch the product feeds of our approved campaigns, keep real discounts, write data/daisycon.json.
 
 Feeds need no key: https://daisycon.io/datafeed/?media_id=<our media>&program_id=<campaign>&standard_id=<feed standard>...
 Only products with an old price (price_old > price), a working photo and stock go in. Joseph 2026-11-25:
@@ -27,6 +27,16 @@ PROGRAMS = [
     (19165, 8, "DoubleDry", "home"),
     (16616, 1, "Mijn Hummeltje", "baby"),
 ]
+# TradeTracker (affiliate site Nookaro 520179), approved 2026-11-30: (feed id, shop name, default category).
+# Feed URLs need no key; Claude's workspace can't reach pf.tradetracker.net, GitHub can.
+TT_FEEDS = [
+    (254842, "Expert", "tech"),    # Folder aanbieding (weekly folder deals)
+    (894529, "Expert", "tech"),    # Dagaanbieding
+    (254727, "Expert", "tech"),    # Algemeen (all products; only real discounts pass)
+    (1096447, "HEMA", "home"),     # Aanbiedingen
+]
+TT_URL = ("https://pf.tradetracker.net/?aid=520179&encoding=utf-8&type=json&fid={}"
+          "&filter_html=1&filter_stock=1&categoryType=2&additionalType=2")
 NOT_PRODUCTS = (r"(verblijf|overnacht|hotel|arrangement|stedentrip|citytrip|\d+\s*(dagen|nachten)|daags|daagse|thermae|wellness|"
                 r"sauna|vakantie|\breis|ticket|toegang|workshop|cadeaukaart|giftcard|bon\b)")   # trips, stays, tickets
 NO_STORY = {"Gabiona"}   # niche shop (gabion garden baskets): site only, no Stories
@@ -59,6 +69,40 @@ def feed(pid, std):
     return [p["product_info"] for p in progs[0]["products"]] if progs else []
 
 
+def tt_feed(fid):
+    req = urllib.request.Request(TT_URL.format(fid), headers={"User-Agent": "nookaro-daily/1.0"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        data = json.loads(r.read())
+    out = []
+    for p in data.get("products") or []:
+        pr = p.get("properties") or {}
+        first = lambda k: (pr.get(k) or [None])[0]
+        out.append(dict(title=p.get("name"), price=(p.get("price") or {}).get("amount"), price_old=first("fromPrice"),
+                        in_stock=str(first("stock") or "1") not in ("0",), link=p.get("URL"), brand=first("brand"),
+                        category_path=first("categoryPath"), description_short=p.get("description"),
+                        images=[{"location": u} for u in (p.get("images") or [])]))
+    return out
+
+
+def sources():
+    """(network, program id, shop, default category, loader) for every feed; one shop may have several feeds."""
+    for pid, std, shop, cat0 in PROGRAMS:
+        yield "daisycon", pid, shop, cat0, (lambda pid=pid, std=std: feed(pid, std))
+    for fid, shop, cat0 in TT_FEEDS:
+        yield "tradetracker", fid, shop, cat0, (lambda fid=fid: tt_feed(fid))
+
+
+def with_ref(link, ref, network):
+    """Add our sub-id so we see which Story sold. TradeTracker: tt=<campaign>_<material>_<site>_<ref> or r=<ref>."""
+    if network == "tradetracker":
+        if re.search(r"[?&]tt=\d+_\d+_\d+_", link):
+            return re.sub(r"([?&]tt=\d+_\d+_\d+_)[^&]*", lambda m: m.group(1) + ref, link)
+        if re.search(r"[?&]r=", link):
+            return re.sub(r"([?&]r=)[^&]*", lambda m: m.group(1) + ref, link, count=1)
+        return link
+    return link + ("&" if "?" in link else "?") + f"ws={ref}"
+
+
 def image_url(info):
     imgs = info.get("images") or []
     for size in ("large", "medium", "small", None):
@@ -88,14 +132,14 @@ def fetch_image(slug, url):
 
 
 def candidates():
-    out = []
-    for pid, std, shop, cat0 in PROGRAMS:
+    out, seen_by_shop = [], {}
+    for network, pid, shop, cat0, load in sources():
         try:
-            items = feed(pid, std)
+            items = load()
         except Exception as e:   # one shop failing never stops the others
-            print(f"daisycon: {shop} feed failed: {e}")
+            print(f"daisycon: {shop} ({network} {pid}) feed failed: {e}")
             continue
-        seen, n = set(), 0
+        seen, n = seen_by_shop.setdefault(shop, set()), 0
         for i in items:
             price, was = num(i.get("price")), num(i.get("price_old"))
             if not price or not was or was <= price or price < MIN_PRICE:
@@ -124,11 +168,11 @@ def candidates():
             cat = category(name, i.get("category_path") or i.get("category") or "")
             if cat == "tech" and cat0 != "tech":
                 cat = cat0
-            out.append(dict(shop=shop, program_id=pid, slug="dc-" + slugify(f"{shop} {name}")[:80], name=name[:120], brand=brand,
+            out.append(dict(shop=shop, network=network, program_id=pid, slug="dc-" + slugify(f"{shop} {name}")[:80], name=name[:120], brand=brand,
                             price=round(price, 2), was=round(was, 2), off=int(round(pct)), save=save, cat=cat,
                             image_url=img, link=i["link"], score=pct * math.sqrt(min(save, 400))))
             n += 1
-        print(f"daisycon: {shop}: {len(items)} products, {n} real deals")
+        print(f"daisycon: {shop} ({network} {pid}): {len(items)} products, {n} real deals")
     return out
 
 
@@ -184,7 +228,7 @@ def main():
     for n, d in enumerate(order + rest, 1):
         story = next((k for k, g in enumerate(groups, 1) if d in g), None)
         d.update(id=n, story=story, country="nl", store="daisycon",
-                 story_link=d["link"] + ("&" if "?" in d["link"] else "?") + f"ws=ig-dc{story}" if story else None)
+                 story_link=with_ref(d["link"], f"ig-dc{story}", d["network"]) if story else None)
         d.pop("score", None); d.pop("save", None)
         deals.append(d)
     for d in order:
