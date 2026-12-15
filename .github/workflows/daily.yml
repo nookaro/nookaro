@@ -3,7 +3,7 @@ name: Nookaro daily
 on:
   schedule:
     - cron: "15 6 * * *"            # morning: new deals, site, Stories, Reel, Instagram
-    - cron: "15 10,13,16,19 * * *"  # intra-day check: remove ended deals, update prices (no Instagram)
+    - cron: "15 11,17 * * *"        # intra-day check (2x, was 4x: GitHub Actions minutes): remove ended deals, update prices
   workflow_dispatch:
     inputs:
       publish_instagram:
