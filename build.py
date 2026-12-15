@@ -23,7 +23,7 @@ def _fmt(lang):
 DATE = {l: _fmt(l) for l in ["nl", "fr", "de", "en"]}
 DATE_SHORT = _D.strftime("%d-%m-%Y")
 CHECKED = _DATA["checked"]
-FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Figtree:wght@400;600;700;800&display=swap">'
+FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700;800&display=swap">'
 
 # ---------- locales: path base, language, country ----------
 LOCALES = [
@@ -277,7 +277,7 @@ def header(here, L, sub=""):
     home = link(here, L["base"]) if L else link(here, "")
     ad = T[L["lang"]]["ad"] if L else "<b>Advertising</b> · contains affiliate links"
     return (f'<header class="bar"><div class="wrap"><a class="logo" href="{home}"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="var(--brand)"/><path d="M40 0h20v40h15.5a2.2 2.2 0 0 1 1.7 3.6L51.7 73.4a2.2 2.2 0 0 1-3.4 0L22.8 43.6a2.2 2.2 0 0 1 1.7-3.6H40z" fill="#fff"/></svg><span>Nookaro</span></a>'
-            f'<span class="sp"></span><nav class="langs" aria-label="Country">{"".join(countries)}</nav>{langs}</div></header>'
+            f'<span class="sp"></span><a class="ig" href="https://www.instagram.com/nookaro.deals/" rel="noopener">Instagram</a><nav class="langs" aria-label="Country">{"".join(countries)}</nav>{langs}</div></header>'
             f'<div class="ad">{ad}</div>')
 
 
@@ -468,8 +468,12 @@ def build_country(L):
     stores += sorted({dc_key(d["shop"]) for d in dcs})
     present = ["all"] + [c for c in CATS[1:] if any(d["cat"] == c for d in deals) or any(d["cat"] == c for d in amz) or any(d["cat"] == c for d in dcs)]
     cats = "".join(f'<button type="button" data-cat="{c}" aria-pressed="{str(c == "all").lower()}">{"Alle categorieën" if c == "all" and lang == "nl" else CAT_NAME[lang][c]}</button>' for c in present)
-    shops = (f'<button type="button" data-store="all" aria-pressed="true">{CAT_NAME[lang]["all"]}</button>'
-             + "".join(f'<button type="button" data-store="{k}" aria-pressed="false">{STORE_LABEL[k]}</button>' for k in stores))
+    # 2026-12-15 redesign (direction C): shops as Instagram-style story circles
+    def bubble(k, label, pressed):
+        short = "N" if k == "all" else "".join(w[0] for w in re.split(r"[\s-]+", label) if w)[:2].upper() if " " in label or "-" in label else label[:2].upper()
+        return (f'<button type="button" class="bubble" data-store="{k}" aria-pressed="{pressed}">'
+                f'<span class="ring" aria-hidden="true"><span class="bub">{esc(short)}</span></span><span class="lbl">{esc(label)}</span></button>')
+    shops = bubble("all", CAT_NAME[lang]["all"], "true") + "".join(bubble(k, STORE_LABEL[k], "false") for k in stores)
     if deals or amz or dcs:
         top = (f'<form class="search" role="search" onsubmit="return false"><label class="sr" for="q">{SEARCH[lang][2]}</label>'
                f'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>'
@@ -477,14 +481,14 @@ def build_country(L):
                f'<div class="legend">{legend}</div><p class="notice">{t["tk_note"].format(d=DATE_SHORT, t=CHECKED)}</p>'
                f'<p class="small" style="margin:0 0 12px">{t["expired"]}</p>'
                f'<p class="notice" id="empty" hidden></p><div class="list" id="list">{"".join(cards)}</div>')
-        catnav = (f'<nav class="cats shops" aria-label="Winkels"><div class="wrap">{shops}</div></nav>'
+        catnav = (f'<nav class="shops" aria-label="Winkels"><div class="wrap">{shops}</div></nav>'
                   f'<nav class="cats" aria-label="{CAT_NAME[lang]["all"]}"><div class="wrap">{cats}</div></nav>')
     else:
         top, catnav = f'<p class="notice">{t["none"]}</p>', ""
     body = (header(here, L) + story_nav(here, L) + catnav +
             f'<main class="wrap"><div class="head"><h1>{t["title"]}</h1><p class="date">{cname} · {DATE[lang]} · <span id="count">{t["deals_n"].format(n=len(deals) + len(amz) + len(dcs))}</span></p></div>'
             f'{top}{landing_links(here, L, landing_pages(L)) if lang == "nl" else ""}{join(t)}</main>' + footer(here, L))
-    script = ('<script>(function(){var bs=document.querySelectorAll(".cats button[data-cat]"),ss=document.querySelectorAll(".cats button[data-store]"),cs=document.querySelectorAll(".deal"),c=document.getElementById("count"),'
+    script = ('<script>(function(){var bs=document.querySelectorAll(".cats button[data-cat]"),ss=document.querySelectorAll(".shops button[data-store]"),cs=document.querySelectorAll(".deal"),c=document.getElementById("count"),'
               'q=document.getElementById("q"),e=document.getElementById("empty"),f=' + json.dumps(t["deals_n"]) + ',nf=' + json.dumps(SEARCH[lang][1]) + ',k="all",st="all";'
               'function norm(x){return (x||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")}'
               'function run(){var w=q?norm(q.value).split(/\\s+/).filter(Boolean):[],n=0;cs.forEach(function(d){var t=norm(d.dataset.q);'
