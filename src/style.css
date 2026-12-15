@@ -202,3 +202,13 @@ footer nav a{color:var(--fg);font-weight:600}
 .cats.shops{border-bottom:0}
 .cats.shops .wrap{padding-bottom:4px}
 .cats.shops button{font-weight:800}
+/* landing pages (2026-12-14) */
+.lead{font-size:15px;line-height:1.55;color:var(--muted);margin:0 0 14px;max-width:68ch}
+.topics{margin:28px 0 8px}
+.topics h2{font:700 17px var(--display,inherit);margin:0 0 10px}
+.topics div{display:flex;flex-wrap:wrap;gap:8px}
+.topics a{font:600 13px var(--body);padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);text-decoration:none}
+.topics a:hover{border-color:var(--fg)}
+.faq{margin-top:24px}
+.faq h2{font-size:16px;margin:18px 0 6px}
+.faq p{color:var(--muted);line-height:1.55;margin:0}

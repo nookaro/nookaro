@@ -38,6 +38,16 @@ LOCALES = [
     {"base": "de/en", "lang": "en",    "hl": "en-DE", "label": "EN",    "country": "de"},
 ]
 LANG_LABEL = {"nl": "NL", "fr": "FR", "de": "DE", "en": "EN"}
+# 2026-12-14: France and Germany have no partner stores yet -> keep those pages out of Google (noindex, no hreflang, not in sitemap)
+INDEXED = {"nl", "be", "be/fr", "nl/en", "be/en"}
+
+
+def indexed_base(here):
+    parts = [x for x in here.split("/") if x]
+    if not parts or parts[0] not in ("nl", "be", "fr", "de"):
+        return True
+    two = "/".join(parts[:2])
+    return (two in INDEXED) or (parts[0] in INDEXED and (len(parts) < 2 or parts[1] not in ("en", "fr")))
 COUNTRY_DEFAULT = {"nl": "nl", "be": "be", "fr": "fr", "de": "de"}
 STORES = {  # key -> (name, colour token)
     "bol": ("bol", "--bol"), "amazon_nl": ("Amazon.nl", "--amazon"), "coolblue": ("Coolblue", "--coolblue"),
@@ -92,7 +102,7 @@ def search_text(d):
 # ---------- UI strings ----------
 T = {
  "en": {
-  "title": "Today's deals", "meta": "The best checked deals in {c}, every day.",
+  "title": "Today's deals", "meta": "The best checked deals and sales in {c}, every day: deals of the day, second-chance products and discounts at Coolblue and more.",
   "deals_n": "{n} deals", "sample": "<b>Example deals.</b> Real deals and prices appear here once our partner stores have approved us.",
   "expired": "Can't find a deal from our Story? The offer has ended and was removed.",
   "deal": "Deal {n}", "at": "at {s}", "checked": "Price checked at {t}", "checked_full": "Checked: {d}, {t}",
@@ -105,7 +115,7 @@ T = {
   "info": "About Nookaro", "nav_deals": "Deals", "home": "Nookaro home", "none": "No deals for this country yet. We are connecting partner stores; check back soon or follow us on Instagram.", "tk_note": "<b>Second chance</b> = a returned or unpacked product, checked by Coolblue. The discount is against Coolblue's current new price. For sales and deals of the day the discount is against Coolblue's regular (was) price. Prices checked on {d} at {t}.", "was_lbl": "New price", "cond_undamaged": "Second chance · undamaged", "cond_like_new": "Second chance · like new", "cond_new": "Sale", "cond_dag": "Deal of the day", "was_lbl_new": "Regular price", "view_at": "View at {s}", "save": "You save {v}",
  },
  "nl": {
-  "title": "Deals van vandaag", "meta": "Elke dag de beste gecontroleerde deals van bol, Amazon en Coolblue in {c}.",
+  "title": "Deals van vandaag", "meta": "Elke dag de beste gecontroleerde deals en aanbiedingen in {c}: dagdeals, tweedekans en kortingen bij Coolblue, Expert, HEMA en meer.",
   "deals_n": "{n} deals", "sample": "<b>Voorbeelddeals.</b> Echte deals en prijzen verschijnen hier zodra onze winkelpartners zijn goedgekeurd.",
   "expired": "Zie je een deal uit onze Story niet meer? Dan is de actie afgelopen en is hij verwijderd.",
   "deal": "Deal {n}", "at": "bij {s}", "checked": "Prijs gecontroleerd om {t}", "checked_full": "Gecontroleerd: {d}, {t}",
@@ -214,13 +224,20 @@ def asset(from_dir, name):
 
 
 def hreflang(sub):
-    out = [f'<link rel="alternate" hreflang="{L["hl"]}" href="{SITE}/{L["base"]}/{sub}">' for L in LOCALES]
+    out = [f'<link rel="alternate" hreflang="{L["hl"]}" href="{SITE}/{L["base"]}/{sub}">' for L in LOCALES if L["base"] in INDEXED]
     out.append(f'<link rel="alternate" hreflang="x-default" href="{SITE}/{sub if False else ""}">')
     return "".join(out)
 
 
-def head(title, desc, here, lang, canonical, alt="", fragment=False):
-    tags = (f'<title>{esc(title)}</title>'
+def head(title, desc, here, lang, canonical, alt="", fragment=False, robots=None, jsonld=None):
+    if robots is None:
+        # Deal and Story pages live only a few days: keep them out of Google but let it follow their links.
+        parts = [x for x in here.split("/") if x]
+        short_lived = any(x in ("deal", "s", "d") for x in parts) or (len(parts) >= 2 and parts[-2] == "a")
+        robots = "noindex,follow" if (short_lived or not indexed_base(here)) else ""
+    tags = ((f'<meta name="robots" content="{robots}">' if robots else "") +
+            "".join(f'<script type="application/ld+json">{json.dumps(j, ensure_ascii=False)}</script>' for j in (jsonld or [])) +
+            f'<title>{esc(title)}</title>'
             '<meta name="claude:viewport-fit-sides" content="cover">'
             f'<meta name="description" content="{esc(desc)}">'
             f'<link rel="canonical" href="{canonical}">{alt}{FONTS}'
@@ -466,7 +483,7 @@ def build_country(L):
         top, catnav = f'<p class="notice">{t["none"]}</p>', ""
     body = (header(here, L) + story_nav(here, L) + catnav +
             f'<main class="wrap"><div class="head"><h1>{t["title"]}</h1><p class="date">{cname} · {DATE[lang]} · <span id="count">{t["deals_n"].format(n=len(deals) + len(amz) + len(dcs))}</span></p></div>'
-            f'{top}{join(t)}</main>' + footer(here, L))
+            f'{top}{landing_links(here, L, landing_pages(L)) if lang == "nl" else ""}{join(t)}</main>' + footer(here, L))
     script = ('<script>(function(){var bs=document.querySelectorAll(".cats button[data-cat]"),ss=document.querySelectorAll(".cats button[data-store]"),cs=document.querySelectorAll(".deal"),c=document.getElementById("count"),'
               'q=document.getElementById("q"),e=document.getElementById("empty"),f=' + json.dumps(t["deals_n"]) + ',nf=' + json.dumps(SEARCH[lang][1]) + ',k="all",st="all";'
               'function norm(x){return (x||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")}'
@@ -528,9 +545,9 @@ def build_root():
         c = COUNTRY_NAME[L["country"]]
         if L["lang"] == "en":
             continue
-        sub = {"nl": "Nederlands · bol, Amazon.nl, Coolblue", "be": "Nederlands · bol, Amazon.com.be, Coolblue",
-               "be/fr": "Français · bol, Amazon.com.be, Coolblue", "fr": "Français · Amazon.fr, Fnac, Cdiscount",
-               "de": "Deutsch · Amazon.de, MediaMarkt, Otto"}[L["base"]]
+        sub = {"nl": "Nederlands · Coolblue, Expert, HEMA, Amazon.nl & meer", "be": "Nederlands · Coolblue",
+               "be/fr": "Français · Coolblue", "fr": "Français · bientôt",
+               "de": "Deutsch · demnächst"}[L["base"]]
         nm = c["en"] + (" (Dutch)" if L["base"] == "be" else " (French)" if L["base"] == "be/fr" else "")
         en = next(x for x in LOCALES if x["country"] == L["country"] and x["lang"] == "en")
         cards.append(f'<div class="country" data-hl="{L["hl"]}"><a href="{link(here, L["base"])}"><b>{nm}</b><span>{sub}</span></a>'
@@ -538,7 +555,7 @@ def build_root():
     body = (header(here, None) + '<main class="wrap"><section class="hero-root"><div class="hero-text"><h1>Today\'s best deals, straight from the store.</h1>'
             '<p>Nookaro picks real deals from big online shops every day and links you straight to the store. Pick your country to see today\'s deals.</p></div>'
             '<div class="stage" aria-hidden="true"><div class="cube"><div class="face front"><svg class="big" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="var(--brand)"/><path d="M40 0h20v40h15.5a2.2 2.2 0 0 1 1.7 3.6L51.7 73.4a2.2 2.2 0 0 1-3.4 0L22.8 43.6a2.2 2.2 0 0 1 1.7-3.6H40z" fill="#fff"/></svg></div><div class="face side"></div><div class="face bottom"></div></div>'
-            '<div class="tag t1"><s>€89,99</s> <b>€44,99</b></div><div class="tag t2">-50%</div><div class="tag t3"><b>-38%</b> bol</div><div class="shadow"></div></div></section>'
+            '<div class="tag t1"><s>€89,99</s> <b>€44,99</b></div><div class="tag t2">-50%</div><div class="tag t3"><b>-38%</b> Coolblue</div><div class="shadow"></div></div></section>'
             f'<div class="countries">{"".join(cards)}</div>'
             '<div class="steps"><div><b>Real store prices</b><p>Prices and discounts come straight from the store\'s own product data.</p></div>'
             '<div><b>One tap to the store</b><p>Every deal links straight to the product page at the store.</p></div>'
@@ -546,9 +563,12 @@ def build_root():
     script = ('<script>(function(){var l=(navigator.language||"").toLowerCase(),m=l.indexOf("nl-be")===0?"nl-BE":l.indexOf("fr-be")===0?"fr-BE":'
               'l.indexOf("nl")===0?"nl-NL":l.indexOf("fr")===0?"fr-FR":l.indexOf("de")===0?"de-DE":"";if(!m)return;'
               'var a=document.querySelector(\'.country[data-hl="\'+m+\'"]\');if(a)a.classList.add("suggest")})();</script>')
-    alt = "".join(f'<link rel="alternate" hreflang="{L["hl"]}" href="{SITE}/{L["base"]}/">' for L in LOCALES) + f'<link rel="alternate" hreflang="x-default" href="{SITE}/">'
-    desc = "Nookaro: daily checked deals for the Netherlands, Belgium, France and Germany."
-    write(page_path(""), head("Nookaro", desc, here, "en", f"{SITE}/", alt, fragment=frag) + body + script + tail(frag))
+    alt = "".join(f'<link rel="alternate" hreflang="{L["hl"]}" href="{SITE}/{L["base"]}/">' for L in LOCALES if L["base"] in INDEXED) + f'<link rel="alternate" hreflang="x-default" href="{SITE}/">'
+    desc = "Nookaro: every day the best checked deals and sales in the Netherlands and Belgium, from Coolblue, Expert, HEMA, Amazon.nl and more."
+    site_ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "Nookaro", "url": f"{SITE}/"},
+               {"@context": "https://schema.org", "@type": "Organization", "name": "Nookaro", "url": f"{SITE}/", "logo": f"{SITE}/assets/apple-touch-icon.png",
+                "email": "deals@nookaro.com", "sameAs": ["https://www.instagram.com/nookaro.deals/"]}]
+    write(page_path(""), head("Nookaro · daily deals Netherlands & Belgium", desc, here, "en", f"{SITE}/", alt, fragment=frag, jsonld=site_ld) + body + script + tail(frag))
     # English about page
     here = "about"
     body = (header(here, None) + f'<main class="wrap"><a class="back" href="{link(here, "")}">← Nookaro</a><article class="prose"><h1>About Nookaro</h1>'
@@ -562,14 +582,196 @@ def build_root():
 
 
 def build_404():
-    body = (header("", None) + '<main class="wrap"><section class="hero-root"><h1>This deal is gone.</h1><p>Deals end fast. Pick your country for today\'s list.</p></section>'
+    nl = next(L for L in LOCALES if L["base"] == "nl")
+    topics = "".join(f'<a href="/nl/{slug}/">{esc(h1)}</a>' for slug, h1, _, _ in landing_pages(nl))
+    body = (header("", None) + '<main class="wrap"><section class="hero-root"><h1>Deze deal is afgelopen.</h1><p>Deals zijn snel weg. Bekijk de deals van vandaag of kies een categorie. '
+            '<span lang="en">This deal has ended; pick your country for today\'s list.</span></p></section>'
+            f'<nav class="topics" aria-label="Aanbiedingen"><h2>Aanbiedingen van vandaag</h2><div><a href="/nl/">Alle deals Nederland</a><a href="/be/">Alle deals België</a>{topics}</div></nav>'
             '<div class="countries">' + "".join(f'<a class="country" href="/{L["base"]}/"><b>{L["label"]}</b><span>{COUNTRY_NAME[L["country"]]["en"]}</span></a>' for L in LOCALES if L["lang"] != "en")
             + '</div></main>')
     import re
-    page = head("Not found · Nookaro", "Page not found", "", "en", f"{SITE}/") + body + tail()
+    page = head("Deal afgelopen · Nookaro", "Deze deal is afgelopen.", "", "nl", f"{SITE}/", robots="noindex") + body + tail()
     page = re.sub(r'href="(?!https?:|/|#|mailto:)([^"]*)"', lambda m: 'href="/' + (m.group(1) if m.group(1) != "./" else "") + '"', page)
     write(os.path.join(OUT, "404.html"), page)
 
+
+
+# ---------- evergreen landing pages for Google (2026-12-14) ----------
+# Fixed addresses (/nl/televisie-aanbiedingen/, /nl/expert-aanbiedingen/ ...) that are refilled every day with
+# today's deals, so they can build up a ranking in Google while individual deal pages come and go.
+TOPICS = [  # slug, h1, intro, regex on the product name
+    ("televisie-aanbiedingen", "Televisie aanbiedingen",
+     "De beste tv-deals van vandaag: OLED, QLED en MiniLED televisies met echte korting, plus tweedekans-tv's die door de winkel zijn gecontroleerd.",
+     r"\btv\b|televisie|\boled\b|qled|miniled|smart tv"),
+    ("robotstofzuiger-aanbiedingen", "Robotstofzuiger aanbiedingen",
+     "Robotstofzuigers en dweilrobots in de aanbieding. We tonen alleen deals met een duidelijke korting ten opzichte van de prijs bij de winkel zelf.",
+     r"robotstofzuiger|robot ?vacuum|robot stofzuiger|dweilrobot|stofzuigerrobot"),
+    ("stofzuiger-aanbiedingen", "Stofzuiger aanbiedingen",
+     "Steelstofzuigers, sledestofzuigers en kruimeldieven met korting, elke dag bijgewerkt.",
+     r"(?<!robot)(?<!robot )stofzuiger(?!robot)|steelstofzuiger|kruimeldief"),
+    ("koptelefoon-aanbiedingen", "Koptelefoon aanbiedingen",
+     "Koptelefoons, oordopjes en headsets met korting: noise cancelling, draadloos en sport.",
+     r"koptelefoon|hoofdtelefoon|oordopjes|earbuds|headphones?|airpods|in-ear|over-ear|headset"),
+    ("speaker-aanbiedingen", "Speaker en soundbar aanbiedingen",
+     "Bluetooth speakers, wifi speakers en soundbars in de aanbieding, van Sonos en JBL tot Teufel.",
+     r"speaker|soundbar|luidspreker|subwoofer|cinebar|boombox"),
+    ("laptop-aanbiedingen", "Laptop aanbiedingen",
+     "Laptops, MacBooks en Chromebooks met korting, inclusief tweedekans-laptops met garantie.",
+     r"laptop|notebook|macbook|chromebook"),
+    ("smartphone-aanbiedingen", "Smartphone aanbiedingen",
+     "Smartphones zonder abonnement met korting: iPhone, Samsung Galaxy, Google Pixel en meer.",
+     r"smartphone|iphone|galaxy [asz]\d|galaxy z|pixel \d|\bmobiele telefoon"),
+    ("tablet-aanbiedingen", "Tablet aanbiedingen",
+     "iPads, Samsung tablets en e-readers in de aanbieding.",
+     r"\btablet|\bipad|galaxy tab|e-reader|kindle|kobo"),
+    ("witgoed-aanbiedingen", "Witgoed aanbiedingen",
+     "Wasmachines, drogers, vaatwassers en koelkasten met korting. Tweedekans-witgoed is vaak flink goedkoper.",
+     r"wasmachine|wasdroger|warmtepompdroger|(?<!haar)droger|vaatwasser|koelkast|vriezer|koel-vries|was-droog"),
+    ("koffiemachine-aanbiedingen", "Koffiemachine aanbiedingen",
+     "Espressomachines, volautomaten en koffiepadmachines in de aanbieding.",
+     r"koffie|espresso|senseo|nespresso|dolce gusto|volautomaat|cappuccino"),
+    ("airfryer-aanbiedingen", "Airfryer aanbiedingen",
+     "Airfryers en heteluchtfriteuses met korting, van compact tot XXL.",
+     r"airfryer|heteluchtfriteuse|air fryer"),
+    ("keukenapparaten-aanbiedingen", "Keukenapparaten aanbiedingen",
+     "Ovens, magnetrons, blenders, keukenmachines en meer keukenapparaten met korting.",
+     r"\boven|magnetron|blender|keukenmachine|staafmixer|waterkoker|kookplaat|inductie|afzuigkap|foodprocessor"),
+    ("smartwatch-aanbiedingen", "Smartwatch aanbiedingen",
+     "Smartwatches en sporthorloges in de aanbieding: Apple Watch, Garmin, Samsung en meer.",
+     r"smartwatch|apple watch|galaxy watch|garmin|sporthorloge|fitness ?tracker"),
+    ("gaming-aanbiedingen", "Gaming aanbiedingen",
+     "Consoles, controllers, gaming headsets en gaming stoelen met korting.",
+     r"playstation|\bps5\b|xbox|nintendo|switch 2|gaming|controller"),
+    ("camera-drone-aanbiedingen", "Camera en drone aanbiedingen",
+     "Camera's, actioncams en drones in de aanbieding.",
+     r"camera|drone|\bdji\b|gopro|quadcopter|systeemcamera|spiegelreflex"),
+    ("kleding-aanbiedingen", "Kleding aanbiedingen",
+     "Jassen, truien, vesten en sportkleding met korting bij HEMA, Donnay en meer.",
+     r"jas\b|jassen|trui\b|truien|vest\b|broek|jurk|jumpsuit|sportkleding|shirt|sokken|pyjama|blouse"),
+]
+SHOP_PAGES = [  # slug, shop name, intro, filter(kind, deal)
+    ("coolblue-aanbiedingen", "Coolblue aanbiedingen",
+     "De beste Coolblue aanbiedingen en dagdeals van vandaag, met de korting ten opzichte van de van-prijs bij Coolblue.",
+     lambda k, d: k == "cb" and d.get("kind") in ("new", "dag")),
+    ("coolblue-tweedekans", "Coolblue Tweedekans",
+     "Tweedekans-producten van Coolblue: teruggestuurde of uitgepakte producten, gecontroleerd door Coolblue en met garantie. De korting is ten opzichte van de nieuwprijs.",
+     lambda k, d: k == "cb" and d.get("kind") == "tk"),
+    ("expert-aanbiedingen", "Expert aanbiedingen",
+     "Folderaanbiedingen en dagdeals van Expert: tv's, witgoed, audio en meer met korting.",
+     lambda k, d: k == "dc" and d["shop"] == "Expert"),
+    ("hema-aanbiedingen", "HEMA aanbiedingen",
+     "HEMA aanbiedingen van vandaag: kleding, wonen en meer met minstens 20% korting.",
+     lambda k, d: k == "dc" and d["shop"] == "HEMA"),
+    ("teufel-aanbiedingen", "Teufel aanbiedingen",
+     "Teufel speakers, soundbars en koptelefoons in de aanbieding.",
+     lambda k, d: k == "dc" and d["shop"] == "Teufel"),
+    ("donnay-aanbiedingen", "Donnay aanbiedingen",
+     "Donnay sportkleding en schoenen met korting.",
+     lambda k, d: k == "dc" and d["shop"] == "Donnay"),
+    ("mijn-hummeltje-aanbiedingen", "Mijn Hummeltje aanbiedingen",
+     "Babyspullen en kinderartikelen van Mijn Hummeltje in de aanbieding.",
+     lambda k, d: k == "dc" and d["shop"] == "Mijn Hummeltje"),
+    ("drone-aanbiedingen", "Drone aanbiedingen bij Quadcopter-shop",
+     "Drones en accessoires van Quadcopter-shop met korting.",
+     lambda k, d: k == "dc" and d["shop"] == "Quadcopter-shop"),
+]
+LANDING_CAP = 60
+ACCESSORY = re.compile(r"standaard|beugel|kabel|afstandsbediening|hoes|case\b|oplaadetui|screenprotector|houder|adapter|filter|accessoire|schraper", re.I)
+
+
+def cb_card(here, L, d, i):
+    """Coolblue deal on a landing page: links straight to the store."""
+    t, lang = T[L["lang"]], L["lang"]
+    name, col = STORES[d["store"]]
+    return (f'<a class="deal" style="--s:var({col});--i:{i}" href="{esc(d["link"])}" rel="sponsored nofollow noopener" target="_blank">'
+            f'{thumb(here, d)}<div class="meta"><span class="store">{t["cond_" + d["condition"]]} · {t["at"].format(s=name)}</span>'
+            f'<h2>{esc(d["name"])}</h2><div class="row"><span class="was">{money(d["was"], lang)}</span>'
+            f'<span class="now">{money(now_price(d), lang)}</span><span class="off">-{d["off"]}%</span></div>'
+            f'<span class="go">{t["view_at"].format(s=name)} →</span></div></a>')
+
+
+def landing_pool(L):
+    """[(kind, deal)] for a country: Coolblue deals, plus the other NL shops on the Dutch site."""
+    pool = [("cb", d) for d in deals_for(L)]
+    if L["country"] == "nl":
+        pool += [("dc", d) for d in DC_DEALS]
+    return pool
+
+
+def landing_pages(L):
+    """[(slug, h1, intro, items)] for the Dutch-language sites; every page is built even on a day without deals."""
+    if L["lang"] != "nl":
+        return []
+    pool = landing_pool(L)
+    pages = []
+    for slug, h1, intro, rx in TOPICS:
+        r = re.compile(rx, re.I)
+        pages.append((slug, h1, intro, [x for x in pool if r.search(x[1]["name"]) and not ACCESSORY.search(x[1]["name"])]))
+    for slug, h1, intro, f in SHOP_PAGES:
+        if L["country"] == "be" and slug != "coolblue-aanbiedingen":
+            continue
+        pages.append((slug, h1, intro, [x for x in pool if f(*x)]))
+    for c in CATS[1:]:
+        cn = CAT_NAME["nl"][c]
+        pages.append((f"{slugify_nl(cn)}-aanbiedingen", f"{cn} aanbiedingen",
+                      f"Alle deals in de categorie {cn.lower()} van vandaag op één plek.", [x for x in pool if x[1]["cat"] == c]))
+    return pages
+
+
+def slugify_nl(s):
+    return re.sub(r"[^a-z0-9]+", "-", s.lower().replace("&", "en")).strip("-")
+
+
+def landing_links(here, L, pages, cur=""):
+    items = [f'<a href="{link(here, L["base"] + "/" + slug)}">{esc(h1)}</a>' for slug, h1, _, its in pages if slug != cur]
+    return f'<nav class="topics" aria-label="Meer aanbiedingen"><h2>Meer aanbiedingen</h2><div>{"".join(items)}</div></nav>'
+
+
+def build_landing(L):
+    pages = landing_pages(L)
+    cname = COUNTRY_NAME[L["country"]]["nl"]
+    for slug, h1, intro, items in pages:
+        here = f'{L["base"]}/{slug}'
+        items = sorted(items, key=lambda x: -x[1]["off"])[:LANDING_CAP]
+        cards = [re.sub(r'<span class="num">[^<]*</span>', "", cb_card(here, L, d, i) if k == "cb" else dc_card(here, d, i))
+                 for i, (k, d) in enumerate(items)]   # no Story numbers on these pages
+        if cards:
+            lst = f'<div class="list">{"".join(cards)}</div>'
+        else:
+            lst = (f'<p class="notice">Vandaag hebben we hier geen deals die door onze controle komen. Bekijk '
+                   f'<a href="{link(here, L["base"])}">alle deals van vandaag</a> of kom morgen terug.</p>')
+        best = max((d["off"] for _, d in items), default=0)
+        faq = (f'<section class="prose faq"><h2>Hoe kiest Nookaro deze {esc(h1.lower())}?</h2>'
+               f'<p>Elke dag halen we de actuele prijzen uit de productgegevens van onze partnerwinkels. We tonen alleen producten met minstens 20% korting '
+               f'(of een tweedekans-product met duidelijke korting op de nieuwprijs), op voorraad en met een echte foto. Verlopen deals verdwijnen automatisch.</p>'
+               f'<h2>Klopt de prijs nog?</h2><p>Prijzen zijn gecontroleerd op {DATE["nl"]}. Winkels passen prijzen soms tijdens de dag aan; de prijs in de winkel geldt.</p>'
+               f'<h2>Verdient Nookaro hieraan?</h2><p>Ja, als je via onze link koopt krijgen wij een kleine commissie van de winkel. Jij betaalt niets extra.</p></section>')
+        crumbs = f'<a class="back" href="{link(here, L["base"])}">← Alle deals in {cname}</a>'
+        body = (header(here, L) + f'<main class="wrap">{crumbs}<div class="head"><h1>{esc(h1)}</h1>'
+                f'<p class="date">{cname} · {DATE["nl"]} · {len(items)} deals{f" · tot -{best}%" if best else ""}</p></div>'
+                f'<p class="lead">{esc(intro)}</p>{lst}{landing_links(here, L, pages, slug)}{faq}</main>' + footer(here, L))
+        offers = [{"@type": "ListItem", "position": i + 1, "item": {
+            "@type": "Product", "name": d["name"],
+            **({"image": f'{SITE}/assets/deals/{d["image"]}'} if d.get("image") else {}),
+            **({"brand": {"@type": "Brand", "name": d["brand"]}} if d.get("brand") else {}),
+            "offers": {"@type": "Offer", "price": f'{d["price"]:.2f}', "priceCurrency": "EUR", "url": d["link"],
+                       "availability": "https://schema.org/InStock",
+                       "itemCondition": "https://schema.org/UsedCondition" if d.get("kind") == "tk" else "https://schema.org/NewCondition"}}}
+            for i, (k, d) in enumerate(items[:20])]
+        ld = [{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+                  {"@type": "ListItem", "position": 1, "name": f"Deals {cname}", "item": f'{SITE}/{L["base"]}/'},
+                  {"@type": "ListItem", "position": 2, "name": h1, "item": f"{SITE}/{here}/"}]}]
+        if offers:
+            ld.append({"@context": "https://schema.org", "@type": "ItemList", "name": h1, "itemListElement": offers})
+        title = f"{h1} van vandaag{f' tot -{best}%' if best else ''} · Nookaro {cname}"
+        desc = f"{intro} Elke dag bijgewerkt: {DATE['nl']}."
+        # A page without deals today stays online (its address never changes) but is kept out of Google until it has deals again.
+        write(page_path(L["base"], slug), head(title, desc, here, L["hl"], f"{SITE}/{here}/", jsonld=ld,
+                                                robots=None if items else "noindex,follow") + body + tail())
+    return [slug for slug, _, _, items in pages if items]
+
+
+LANDING = {}
 
 if __name__ == "__main__":
     shutil.rmtree(OUT, ignore_errors=True)
@@ -591,12 +793,16 @@ if __name__ == "__main__":
             build_story(L, k, g)
         build_amazon(L)
         build_daisycon(L)
+        LANDING[L["base"]] = build_landing(L)
     build_root()
     if MODE == "prod":
         build_404()
         write(os.path.join(OUT, "robots.txt"), "User-agent: *\nAllow: /\nDisallow: /stories/\nSitemap: https://nookaro.com/sitemap.xml\n")
-        urls = ["/", "/about/"] + [f"/{L['base']}/{s}" for L in LOCALES for s in ["", "info/"] + [f"deal/{d['id']}/" for d in deals_for(L)]]
+        # Only pages that keep their address (deal and Story pages come and go and are noindex).
+        urls = ["/", "/about/"] + [f"/{L['base']}/{s}" for L in LOCALES if L["base"] in INDEXED
+                                   for s in ["", "info/"] + [f"{x}/" for x in LANDING.get(L["base"], [])]]
+        today = _D.isoformat()
         write(os.path.join(OUT, "sitemap.xml"), '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-              + "".join(f"<url><loc>{SITE}{u}</loc></url>" for u in urls) + "</urlset>")
+              + "".join(f"<url><loc>{SITE}{u}</loc>{'' if u.endswith('info/') or u == '/about/' else f'<lastmod>{today}</lastmod>'}</url>" for u in urls) + "</urlset>")
     n = sum(len(f) for _, _, f in os.walk(OUT))
     print(OUT, "files:", n)
