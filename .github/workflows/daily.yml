@@ -1,4 +1,5 @@
 name: Nookaro daily
+# schedule re-registered 2026-12-15 (after the repo was made public, scheduled runs stopped firing)
 
 on:
   schedule:
