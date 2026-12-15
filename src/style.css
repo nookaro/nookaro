@@ -8,11 +8,7 @@
   --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#100e1c; --surface:#1a1729; --fg:#f1eefc; --muted:#aca6c8; --line:#2d2843; --tint:#221e35; --accent:#9a87ff; --accent-ink:#100e1c;
-  --brand:#ff6352; --brand-deep:#ff7a6b; --brand-soft:#2a1714; --good:#3fcb86; --good-soft:#12261b; --off:#ff6352;
-  --bol:#7d97ff; --amazon:#ffb547; --coolblue:#4cc0f5; --other:#b88df2; --daisycon:#3fd3a2;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25); color-scheme:dark}}
+/* 2026-12-15: light theme only (Joseph): no automatic dark mode */
 :root[data-theme="dark"]{
   --bg:#100e1c; --surface:#1a1729; --fg:#f1eefc; --muted:#aca6c8; --line:#2d2843; --tint:#221e35; --accent:#9a87ff; --accent-ink:#100e1c;
   --brand:#ff6352; --brand-deep:#ff7a6b; --brand-soft:#2a1714; --good:#3fcb86; --good-soft:#12261b; --off:#ff6352;
